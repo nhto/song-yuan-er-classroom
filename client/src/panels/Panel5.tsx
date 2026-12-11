@@ -9,7 +9,7 @@ export function Panel5() {
             <span className="chip px-3 py-1 text-[16px] text-[#6d6152]">8 分鐘</span>
           </div>
     
-          <!-- 分步指示：認識意象 → 景與情 → 那一杯酒 → 詩情結構圖 -->
+          {/* 分步指示：認識意象 → 景與情 → 那一杯酒 → 詩情結構圖 */}
           <div className="flex flex-wrap items-center justify-center gap-2.5 mb-6 select-none">
             <span id="imgStep1Pill" className="px-4 py-2 rounded-full text-[20px] font-bold border transition">第一步 · 認識意象</span>
             <span className="text-[#8a7a62] text-[20px]">→</span>
@@ -20,7 +20,7 @@ export function Panel5() {
             <span id="imgStep4Pill" className="px-4 py-2 rounded-full text-[20px] font-bold border transition">第四步 · 詩情結構圖</span>
           </div>
     
-          <!-- 第一步：認識意象（柳與酒 · 關係圖） -->
+          {/* 第一步：認識意象（柳與酒 · 關係圖） */}
           <div id="imgTeachStage">
             <div className="card p-5 md:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -37,7 +37,7 @@ export function Panel5() {
             </div>
           </div>
     
-          <!-- 第二步：景與情（點景卡，看藏着的心情） -->
+          {/* 第二步：景與情（點景卡，看藏着的心情） */}
           <div id="imgMoodStage" className="hidden">
             <div className="card p-5 md:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -63,7 +63,7 @@ export function Panel5() {
             </div>
           </div>
     
-          <!-- 第三步：那一杯酒（逐層分析「勸君更盡一杯酒」） -->
+          {/* 第三步：那一杯酒（逐層分析「勸君更盡一杯酒」） */}
           <div id="imgCupStage" className="hidden">
             <div className="card p-5 md:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -85,7 +85,7 @@ export function Panel5() {
             </div>
           </div>
     
-          <!-- 第四步：詩情結構圖（三層詩句，匯成一個「情」） -->
+          {/* 第四步：詩情結構圖（三層詩句，匯成一個「情」） */}
           <div id="imgStructStage" className="hidden">
             <div className="card p-5 md:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">

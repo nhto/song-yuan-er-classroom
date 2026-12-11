@@ -21,11 +21,11 @@ export function Panel2() {
             </p>
             <div className="tb-tip" id="tbTip">這首詩是王維送別好友「元二」，他要出使「安西」。先按一按題目上紅色的字吧。</div>
     
-            <!-- 元二介紹 -->
+            {/* 元二介紹 */}
             <div id="tbYuan" className="hidden mt-6 tb-panel">
               <div className="grid md:grid-cols-3 gap-5 md:gap-7 items-start">
                 <div className="md:col-span-1">
-                  <img className="tb-photo tb-photo-half" src="https://gips2.baidu.com/it/u=1493952520,3668461243&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152" alt="元二畫像">
+                  <img className="tb-photo tb-photo-half" src="https://gips2.baidu.com/it/u=1493952520,3668461243&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152" alt="元二畫像" />
                   <p className="text-[16px] text-[#8a7a62] mt-2 text-center">元二畫像 · 依唐代使臣服制繪</p>
                 </div>
                 <div className="md:col-span-2">
@@ -39,7 +39,7 @@ export function Panel2() {
               </div>
             </div>
     
-            <!-- 安西 · 史料古地圖 -->
+            {/* 安西 · 史料古地圖 */}
             <div id="tbAnxi" className="hidden mt-7 tb-panel">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[24px] font-bold">唐代 · 出使西域圖</p>
@@ -81,9 +81,9 @@ export function Panel2() {
                     <text x="392" y="246" font-family="KaiTi,STKaiti,serif" font-size="19" fill="#6d6152" opacity=".85">伊州</text>
                     <text x="300" y="232" font-family="KaiTi,STKaiti,serif" font-size="19" fill="#6d6152" opacity=".85">西州</text>
                   </svg>
-                  <button className="map-dot" data-place="changan" style="left:76%;top:73%"><span className="map-dot-in"><i></i><b>長安</b></span></button>
-                  <button className="map-dot" data-place="weicheng" style="left:69%;top:63%"><span className="map-dot-in"><i></i><b>渭城</b></span></button>
-                  <button className="map-dot" data-place="anxi" style="left:17.6%;top:33%"><span className="map-dot-in"><i></i><b>安西</b></span></button>
+                  <button className="map-dot" data-place="changan" style={{ left: '76%', top: '73%' }}><span className="map-dot-in"><i></i><b>長安</b></span></button>
+                  <button className="map-dot" data-place="weicheng" style={{ left: '69%', top: '63%' }}><span className="map-dot-in"><i></i><b>渭城</b></span></button>
+                  <button className="map-dot" data-place="anxi" style={{ left: '17.6%', top: '33%' }}><span className="map-dot-in"><i></i><b>安西</b></span></button>
                 </div>
               </div>
     

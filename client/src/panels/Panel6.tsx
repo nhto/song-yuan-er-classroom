@@ -9,7 +9,7 @@ export function Panel6() {
             <span className="chip px-3 py-1 text-[16px] text-[#6d6152]">4.5 分鐘</span>
           </div>
     
-          <!-- 背景音樂：古曲《陽關三疊》（古琴版），只在此關播放，可隨時開關、調音量 -->
+          {/* 背景音樂：古曲《陽關三疊》（古琴版），只在此關播放，可隨時開關、調音量 */}
           <audio id="bgmAud" loop preload="metadata" src="/legacy/assets/body-001-367974c979d8.mp3"></audio>
           <div className="bgm-bar" id="bgmBar">
             <span className="bgm-icon" id="bgmIcon">🎵</span>
@@ -46,7 +46,7 @@ export function Panel6() {
                           className="w-full mt-1.5 px-4 py-3 text-[22px] rounded-xl border border-[rgba(120,96,60,.3)] bg-[rgba(255,253,248,.95)] focus:outline-none focus:border-[rgba(179,64,47,.7)] resize-none"></textarea>
               </label>
     
-              <!-- 離別信物 -->
+              {/* 離別信物 */}
               <div className="mt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[18px] text-[#8a7a62]">選一件代表離別的物品（點卡片可看解釋；選定後，AI 會依它生成同款古風水彩插圖，作為卡片底紋與插圖）</p>
@@ -64,7 +64,7 @@ export function Panel6() {
                 </div>
               </div>
     
-              <!-- 七言絕句 -->
+              {/* 七言絕句 */}
               <div className="mt-4">
                 <p className="text-[18px] text-[#8a7a62]">AI 依你選定的代表物品與贈言內容，起草一首七言絕句（仿《送元二使安西》先景後情，用詞淺白）；起草後每一句都可以自己改。</p>
                 <div className="mt-2 flex flex-wrap gap-2.5">
@@ -85,7 +85,7 @@ export function Panel6() {
             <div className="lg:col-span-2">
               <p className="text-[18px] tracking-widest text-[#8a7a62] mb-2.5">贈言卡預覽</p>
               <div id="cardPreview" className="relative overflow-hidden rounded-2xl border border-[rgba(120,96,60,.28)] min-h-[300px] flex flex-col items-center justify-center p-6 text-center"
-                   style="background:linear-gradient(160deg,#f6f0e2,#e8dcc4)">
+                   style={{ background: 'linear-gradient(160deg,#f6f0e2,#e8dcc4)' }}>
                 <p className="text-[19px] text-[#8a7a62]" id="cardPreviewTip">填寫贈言後按「生成贈言卡」，你的卡片會顯示在這裡。</p>
               </div>
               <div className="mt-3 card-soft px-4 py-3">

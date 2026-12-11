@@ -9,14 +9,14 @@ export function Panel3() {
             <span className="chip px-3 py-1 text-[16px] text-[#6d6152]">5.5 分鐘</span>
           </div>
     
-          <!-- 分步指示：先字詞解釋，再字詞問答 -->
+          {/* 分步指示：先字詞解釋，再字詞問答 */}
           <div className="flex items-center justify-center gap-3 mb-6 select-none">
             <span id="stepWordPill" className="px-5 py-2 rounded-full text-[22px] font-bold border transition">第一步 · 重點字詞解釋</span>
             <span className="text-[#8a7a62] text-[22px]">→</span>
             <span id="stepQuizPill" className="px-5 py-2 rounded-full text-[22px] font-bold border transition">第二步 · 字詞問答</span>
           </div>
     
-          <!-- 階段一：字詞解釋（獨立界面） -->
+          {/* 階段一：字詞解釋（獨立界面） */}
           <div id="wordStage">
             <div className="grid lg:grid-cols-2 gap-6">
               <div className="card p-5 md:p-6">
@@ -37,7 +37,7 @@ export function Panel3() {
                 </div>
                 <div className="mt-4 flex items-center gap-3">
                   <div className="h-[10px] flex-1 rounded-full bg-[rgba(120,96,60,.18)] overflow-hidden">
-                    <div id="lockFill" className="h-full rounded-full bg-[rgb(var(--brand-rgb))] transition-[width] duration-300" style="width:0%"></div>
+                    <div id="lockFill" className="h-full rounded-full bg-[rgb(var(--brand-rgb))] transition-[width] duration-300" style={{ width: '0%' }}></div>
                   </div>
                   <span className="text-[20px] text-[#6d6152] shrink-0" id="lockText">0 / 11</span>
                 </div>
@@ -46,7 +46,7 @@ export function Panel3() {
             </div>
           </div>
     
-          <!-- 階段二：字詞問答（獨立界面） -->
+          {/* 階段二：字詞問答（獨立界面） */}
           <div id="quizStage" className="hidden">
             <div className="card p-5 md:p-7 max-w-4xl mx-auto">
               <div className="flex flex-wrap items-center justify-between gap-3">

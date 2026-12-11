@@ -20,9 +20,9 @@ export function Panel7() {
     
             <div className="treewrap mt-8 mb-1" id="branchBox"></div>
     
-            <div id="treeDone" className="hidden mt-5 px-5 py-4 rounded-xl text-center" style="background:linear-gradient(160deg,#b3402f,#8e2c1e)">
-              <p className="display text-[26px] md:text-[29px] font-bold" style="color:#fff6ef">全詩結構圖 · 完整呈現</p>
-              <p className="text-[21px] mt-1.5" style="color:#fff6ef;opacity:.94">作者背景、詩文結構、情感主旨、藝術特色四條分支一圖讀盡——由景入情，景中含情。</p>
+            <div id="treeDone" className="hidden mt-5 px-5 py-4 rounded-xl text-center" style={{ background: 'linear-gradient(160deg,#b3402f,#8e2c1e)' }}>
+              <p className="display text-[26px] md:text-[29px] font-bold" style={{ color: '#fff6ef' }}>全詩結構圖 · 完整呈現</p>
+              <p className="text-[21px] mt-1.5" style={{ color: '#fff6ef', opacity: '.94' }}>作者背景、詩文結構、情感主旨、藝術特色四條分支一圖讀盡——由景入情，景中含情。</p>
             </div>
     
             <div className="mm-detail" id="mmDetail"></div>

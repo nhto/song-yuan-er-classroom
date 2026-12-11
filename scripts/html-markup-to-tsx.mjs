@@ -33,8 +33,31 @@ if (!fs.existsSync(htmlPath)) {
 
 let html = fs.readFileSync(htmlPath, 'utf8').trim();
 
+function cssToStyleObject(css) {
+  const style = {};
+  for (const decl of css.split(';')) {
+    const t = decl.trim();
+    if (!t) continue;
+    const i = t.indexOf(':');
+    if (i < 0) continue;
+    const prop = t.slice(0, i).trim();
+    const val = t.slice(i + 1).trim();
+    style[prop.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = val;
+  }
+  return style;
+}
+
+function styleObjectToJsx(obj) {
+  const entries = Object.entries(obj)
+    .map(([k, v]) => `${k}: '${v.replace(/'/g, "\\'")}'`)
+    .join(', ');
+  return `{ ${entries} }`;
+}
+
 function toJsx(fragment) {
   let s = fragment;
+  s = s.replace(/<!--([\s\S]*?)-->/g, (_, c) => `{/* ${c.trim()} */}`);
+  s = s.replace(/\sstyle="([^"]*)"/g, (_, css) => ` style={${styleObjectToJsx(cssToStyleObject(css))}}`);
   s = s.replace(/\sclass=/g, ' className=');
   s = s.replace(/\sfor=/g, ' htmlFor=');
   s = s.replace(/\stabindex=/g, ' tabIndex=');
@@ -43,7 +66,8 @@ function toJsx(fragment) {
   s = s.replace(/\splaysinline/g, ' playsInline');
   s = s.replace(/\bautoplay\b/g, 'autoPlay');
   s = s.replace(/<br\s*>/gi, '<br />');
-  s = s.replace(/<(video|img|input|source|hr|meta|link)(\s[^>/]*?)(?<!\s\/)>/gi, '<$1$2 />');
+  s = s.replace(/<(img|input|source|hr|meta|link)(\s[^>]*?)>/gi, '<$1$2 />');
+  s = s.replace(/<br\s*\/?>/gi, '<br />');
   s = s.replace(/&quot;/g, '"');
   return s;
 }

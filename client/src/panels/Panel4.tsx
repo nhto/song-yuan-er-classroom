@@ -10,7 +10,7 @@ export function Panel4() {
           </div>
     
           <div>
-            <!-- 看圖配詩 -->
+            {/* 看圖配詩 */}
             <div className="card p-5 md:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -29,7 +29,7 @@ export function Panel4() {
               </div>
               <div id="matchFb" className="hidden mt-4 card-soft px-4 py-4 text-[21px] leading-relaxed"></div>
     
-              <!-- 四格漫畫：四組配對完成後，四幅畫面依詩句順序排成 2×2 田字格，圖下對句 -->
+              {/* 四格漫畫：四組配對完成後，四幅畫面依詩句順序排成 2×2 田字格，圖下對句 */}
               <div id="comicWrap" className="hidden mt-5">
                 <div className="card-soft px-4 py-4">
                   <p className="text-[22px] font-bold">四格漫畫 · 詩中有畫</p>
