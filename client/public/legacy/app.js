@@ -2160,10 +2160,9 @@ function buildCardHtml(compact) {
     '<p class="text-[17px] tracking-widest text-[#8a7a62]">你的話</p>' +
     '<p class="display ' + bodySize + ' leading-relaxed mt-1">' + esc(txt) + '</p>' +
     '<p class="text-[18px] text-[#6d6152] mt-3">——　' + esc(from) + '</p></div>';
-  if (!compact) {
+  if (!compact && item) {
     h += '<div class="mt-3 flex flex-wrap items-center justify-center gap-2">' +
-      '<span class="seal serif text-[16px] px-2 py-1">陽關</span>' +
-      (item ? '<span class="chip px-2.5 py-0.5 text-[16px]">信物 · ' + esc(item.name) + '</span>' : '') +
+      '<span class="chip px-2.5 py-0.5 text-[16px]">信物 · ' + esc(item.name) + '</span>' +
       '</div>';
   }
   h += '</div></div>';

@@ -13,7 +13,6 @@ export function Panel7() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-[24px] font-bold">師生共建 · 全詩結構圖</p>
-                <p className="text-[21px] text-[#6d6152] mt-0.5">先按中央詩題長出四個分支卡（作者與背景、詩文結構、情感與主旨、藝術特色），再按一下分支卡，才會展開它後面的要點分支與配圖。</p>
               </div>
               <span className="chip px-3 py-1 text-[18px]" id="mapHint">按一下中央詩題，開始長分支</span>
             </div>

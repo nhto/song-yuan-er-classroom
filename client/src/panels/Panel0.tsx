@@ -67,9 +67,6 @@ export function Panel0() {
 
             <div className="mt-5 card-soft px-4 py-4">
               <p className="text-[18px] text-[#8a7a62]">想一想</p>
-              <p className="text-[18px] text-[#8a7a62] mt-3 leading-snug">
-                按下「想聽聽你們的故事」後，王維會以上方的第二段影像接着提問——人物表情動作與第一段同樣自然，聲音沿用同一音色，文字接在同一個對話框裡繼續顯示。
-              </p>
               <p className="text-[22px] font-semibold mt-3">
                 「你有沒有送過親人、朋友離開？當時你的心情是怎樣的？」
               </p>
