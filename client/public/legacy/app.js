@@ -2564,4 +2564,5 @@ function init() {
   renderWall(); renderProgress();
   avatarIdle();
 }
-init();
+window.__classroomInit = init;
+if (!window.__CLASSROOM_DEFER_INIT__) init();

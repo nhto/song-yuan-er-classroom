@@ -1,5 +1,5 @@
-import { LegacyClassroom } from './LegacyClassroom';
+import { ClassroomApp } from './classroom/ClassroomApp';
 
 export default function App() {
-  return <LegacyClassroom />;
+  return <ClassroomApp />;
 }
