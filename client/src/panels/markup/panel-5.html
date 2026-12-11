@@ -1,0 +1,102 @@
+<section id="panel-5" class="panel hidden">
+    <div class="panel-in">
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <span class="seal serif text-[18px] px-2.5 py-1.5 leading-none">陸</span>
+        <h2 class="display text-[29px] md:text-[36px] font-bold">品析詩情 · 意象探秘</h2>
+        <span class="chip px-3 py-1 text-[16px] text-[#6d6152]">8 分鐘</span>
+      </div>
+
+      <!-- 分步指示：認識意象 → 景與情 → 那一杯酒 → 詩情結構圖 -->
+      <div class="flex flex-wrap items-center justify-center gap-2.5 mb-6 select-none">
+        <span id="imgStep1Pill" class="px-4 py-2 rounded-full text-[20px] font-bold border transition">第一步 · 認識意象</span>
+        <span class="text-[#8a7a62] text-[20px]">→</span>
+        <span id="imgStep2Pill" class="px-4 py-2 rounded-full text-[20px] font-bold border transition">第二步 · 景與情</span>
+        <span class="text-[#8a7a62] text-[20px]">→</span>
+        <span id="imgStep3Pill" class="px-4 py-2 rounded-full text-[20px] font-bold border transition">第三步 · 那一杯酒</span>
+        <span class="text-[#8a7a62] text-[20px]">→</span>
+        <span id="imgStep4Pill" class="px-4 py-2 rounded-full text-[20px] font-bold border transition">第四步 · 詩情結構圖</span>
+      </div>
+
+      <!-- 第一步：認識意象（柳與酒 · 關係圖） -->
+      <div id="imgTeachStage">
+        <div class="card p-5 md:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-[22px] font-bold">第一步 · 認識意象：柳與酒</p>
+              <p class="text-[21px] text-[#6d6152] mt-0.5">先看看「柳」和「酒」，按一下它們，展開後面藏着的心意（<span id="teachTally">0 / 2</span>）。</p>
+            </div>
+            <span class="chip px-3 py-1 text-[18px]">按一下展開</span>
+          </div>
+          <div class="idea-map" id="teachMap"></div>
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <button id="btnGoGame" class="btn btn-primary px-5 py-2.5 text-[21px]" disabled>柳和酒都看完，進入第二步 · 景與情 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第二步：景與情（點景卡，看藏着的心情） -->
+      <div id="imgMoodStage" class="hidden">
+        <div class="card p-5 md:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-[22px] font-bold">第二步 · 景與情：看景，猜心情</p>
+              <p class="text-[21px] text-[#6d6152] mt-0.5" id="moodTipLine">點一張詩句卡，看看景裡藏着的心情（0 / 2）。</p>
+            </div>
+            <span class="chip px-3 py-1 text-[18px]">點卡即見</span>
+          </div>
+          <div class="mood-grid" id="moodGrid"></div>
+          <div class="mood-sum" id="moodSum">
+            <p class="text-[21px] font-bold text-[#b3402f]">景中含情：寫景，就是寫情</p>
+            <p class="text-[20px] text-[#6d6152] mt-1">眼睛看到的是「景」，心裡藏着的是「情」。前兩句寫雨、寫柳，都是為了寫捨不得。</p>
+            <div class="flex flex-wrap items-center gap-2.5 mt-3 text-[20px] font-bold">
+              <span class="px-3 py-1.5 rounded-xl bg-[rgba(63,122,99,.12)] border border-[rgba(63,122,99,.45)] text-[#22523f]">景：朝雨 · 柳色</span>
+              <span class="text-[#8a7a62]">→ 襯出 →</span>
+              <span class="px-3 py-1.5 rounded-xl bg-[rgba(179,64,47,.1)] border border-[rgba(179,64,47,.4)] text-[#b3402f]">情：不捨 · 挽留</span>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <button id="btnGoMood" class="btn btn-primary px-5 py-2.5 text-[21px]" disabled>景卡全部看完，進入第三步 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第三步：那一杯酒（逐層分析「勸君更盡一杯酒」） -->
+      <div id="imgCupStage" class="hidden">
+        <div class="card p-5 md:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-[22px] font-bold">第三步 · 那一杯酒：含義與背後原因</p>
+              <p class="text-[21px] text-[#6d6152] mt-0.5" id="cupTipLine">看「勸君更盡一杯酒」，一層一層往下看（0 / 4）。</p>
+            </div>
+            <span class="chip px-3 py-1 text-[18px]">一層一層看</span>
+          </div>
+          <div class="cup-stack" id="cupStack"></div>
+          <div class="mood-sum" id="cupSum">
+            <p class="text-[21px] font-bold text-[#b3402f]">這一杯酒，裝的是「情」</p>
+            <p class="text-[20px] text-[#6d6152] mt-1">前兩句寫「景」，這一句寫「情」：先景後情，情就更深。把不捨與祝福，都放進這杯酒裡。</p>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <button id="btnCupNext" class="btn btn-ghost px-5 py-2.5 text-[21px]">再喝一杯 · 看下一層 →</button>
+            <button id="btnGoStruct" class="btn btn-primary px-5 py-2.5 text-[21px] hidden">這一杯酒看懂了，進入第四步 · 詩情結構圖 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第四步：詩情結構圖（三層詩句，匯成一個「情」） -->
+      <div id="imgStructStage" class="hidden">
+        <div class="card p-5 md:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-[22px] font-bold">第四步 · 詩情結構圖：三層詩句，匯成一個「情」</p>
+              <p class="text-[21px] text-[#6d6152] mt-0.5" id="structTipLine">把整首詩拆成三層，逐層看看它們指向哪裡（0 / 3）。</p>
+            </div>
+            <span class="chip px-3 py-1 text-[18px]">逐層點亮</span>
+          </div>
+          <div class="struct-wrap" id="structWrap"></div>
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <button id="btnGoNext" class="btn btn-primary px-5 py-2.5 text-[21px]" disabled>把三層都點亮（0 / 3），才能進下一關</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
