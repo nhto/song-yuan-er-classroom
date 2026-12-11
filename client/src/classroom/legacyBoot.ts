@@ -1,5 +1,5 @@
 /** Panels rendered as React components (legacy body.html omits these). */
-export const REACT_PANEL_IDS = new Set<number>([0, 1]);
+export const REACT_PANEL_IDS = new Set<number>([0, 1, 2, 3, 4, 5, 6, 7]);
 
 declare global {
   interface Window {

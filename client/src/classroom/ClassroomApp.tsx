@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Panel0, Panel1 } from '../panels';
+import { Panel0, Panel1, Panel2, Panel3, Panel4, Panel5, Panel6, Panel7 } from '../panels';
 import { fetchLegacyFragment, loadLegacyAppScript } from './legacyBoot';
 
 const CHROME = '/legacy/body-chrome.html';
-const PANELS_LEGACY = '/legacy/body-panels-legacy.html';
 const TAIL = '/legacy/body-tail.html';
 
 export function ClassroomApp() {
   const chromeRef = useRef<HTMLDivElement>(null);
-  const legacyPanelsRef = useRef<HTMLDivElement>(null);
   const tailRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -18,15 +16,13 @@ export function ClassroomApp() {
 
     async function boot() {
       try {
-        const [chrome, panelsLegacy, tail] = await Promise.all([
+        const [chrome, tail] = await Promise.all([
           fetchLegacyFragment(CHROME),
-          fetchLegacyFragment(PANELS_LEGACY),
           fetchLegacyFragment(TAIL),
         ]);
         if (cancelled) return;
 
         if (chromeRef.current) chromeRef.current.innerHTML = chrome;
-        if (legacyPanelsRef.current) legacyPanelsRef.current.innerHTML = panelsLegacy;
         if (tailRef.current) tailRef.current.innerHTML = tail;
 
         await loadLegacyAppScript();
@@ -65,7 +61,12 @@ export function ClassroomApp() {
       <main className="max-w-6xl mx-auto px-4 md:px-8 py-7">
         <Panel0 />
         <Panel1 />
-        <div ref={legacyPanelsRef} />
+        <Panel2 />
+        <Panel3 />
+        <Panel4 />
+        <Panel5 />
+        <Panel6 />
+        <Panel7 />
       </main>
       <div ref={tailRef} />
     </div>
