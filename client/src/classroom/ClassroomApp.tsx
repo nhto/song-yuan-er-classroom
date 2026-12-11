@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Panel0 } from '../panels';
+import { Panel0, Panel1 } from '../panels';
 import { fetchLegacyFragment, loadLegacyAppScript } from './legacyBoot';
 
 const CHROME = '/legacy/body-chrome.html';
@@ -64,6 +64,7 @@ export function ClassroomApp() {
       <div ref={chromeRef} />
       <main className="max-w-6xl mx-auto px-4 md:px-8 py-7">
         <Panel0 />
+        <Panel1 />
         <div ref={legacyPanelsRef} />
       </main>
       <div ref={tailRef} />
