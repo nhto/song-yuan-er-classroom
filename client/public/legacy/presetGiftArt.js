@@ -106,6 +106,27 @@
   ];
   var BY_NAME = Object.create(null);
   for (var i = 0; i < ITEMS.length; i++) BY_NAME[ITEMS[i].name] = ITEMS[i];
+  var ALIAS_RULES = [
+    [/一封.{0,6}手寫信|手寫的信|手寫信/, '手寫信'],
+    [/照片|相片|拍立得/, '拍立得照片'],
+    [/合照|畢業照/, '好友合照'],
+    [/火車票|高鐵票|車票/, '車票'],
+    [/登機牌|飛機票|機票/, '機票'],
+    [/行李箱|行李|箱子|行囊/, '行李箱'],
+    [/圍巾/, '圍巾'],
+    [/玩偶|娃娃/, '絨毛娃娃']
+  ];
+  function normQ(raw) { return String(raw || '').trim().replace(/\s+/g, ''); }
+  function scoreMatch(query, item) {
+    var t = normQ(query);
+    var name = item.name;
+    if (!t) return 0;
+    if (t === name || name.indexOf(t) >= 0 || t.indexOf(name) >= 0) return 85;
+    var hit = 0;
+    for (var j = 0; j < t.length; j++) { if (name.indexOf(t.charAt(j)) >= 0) hit++; }
+    var combined = hit / Math.max(t.length, 1);
+    return combined >= 0.55 ? Math.round(48 + combined * 40) : 0;
+  }
   function findPresetArt100(raw) {
     var t = String(raw || '').trim();
     if (!t) return null;
@@ -119,5 +140,38 @@
       url: BASE + hit.filename
     };
   }
-  global.PresetGiftArt = { BASE: BASE, ITEMS: ITEMS, findPresetArt100: findPresetArt100 };
+  function searchPresetArt100(raw) {
+    var exact = findPresetArt100(raw);
+    if (exact) return exact;
+    var q = String(raw || '').trim();
+    var r;
+    for (var a = 0; a < ALIAS_RULES.length; a++) {
+      if (ALIAS_RULES[a][0].test(q)) {
+        r = findPresetArt100(ALIAS_RULES[a][1]);
+        if (r) return r;
+      }
+    }
+    var best = null;
+    var bestScore = 0;
+    for (var i = 0; i < ITEMS.length; i++) {
+      var s = scoreMatch(q, ITEMS[i]);
+      if (s > bestScore) { bestScore = s; best = ITEMS[i]; }
+    }
+    if (best && bestScore >= 58) {
+      return {
+        index: best.index,
+        name: best.name,
+        filename: best.filename,
+        slug: best.slug,
+        url: BASE + best.filename
+      };
+    }
+    return null;
+  }
+  global.PresetGiftArt = {
+    BASE: BASE,
+    ITEMS: ITEMS,
+    findPresetArt100: findPresetArt100,
+    searchPresetArt100: searchPresetArt100
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -324,14 +324,23 @@ function giftArtImgTag(src, alt, fallbackName) {
 async function confirmStudentGiftItem(itemName) {
   const name = String(itemName || '').trim();
   if (!name) return { ok: false };
-  const resolved = resolveGiftItemFromInput(name);
-  if (!resolved) return { ok: false };
+  setGiftIllustrationLoading(true, {
+    title: '正在搜尋預製古風插圖…',
+    sub: '從一百張預製圖中為「' + name + '」配對最合適的一張',
+  });
+  const resolved = await resolveGiftItemFromInput(name);
+  if (!resolved) {
+    setGiftIllustrationLoading(false);
+    return { ok: false };
+  }
   const loading =
-    resolved.matched === 'preset100'
-      ? { title: '正在載入預製古風水彩插圖…', sub: '已配對「' + resolved.displayName + '」' }
-      : resolved.matched === 'preset'
-        ? { title: '正在載入課堂古風插圖…', sub: '已認得這件課堂信物，馬上就好' }
-        : { title: '正在配對課堂古風插圖…', sub: '載入課堂預設插圖' };
+    resolved.matched === 'preset100_agent'
+      ? { title: 'AI 配對完成', sub: '「' + resolved.displayName + '」' }
+      : resolved.matched === 'preset100' || resolved.matched === 'preset100_search'
+        ? { title: '正在載入預製古風水彩插圖…', sub: '已配對「' + resolved.displayName + '」' }
+        : resolved.matched === 'preset'
+          ? { title: '正在載入課堂古風插圖…', sub: '已認得這件課堂信物，馬上就好' }
+          : { title: '正在載入課堂預設插圖…', sub: '使用預設插圖' };
   setGiftIllustrationLoading(true, loading);
   state.itemCustomName = resolved.userLabel;
   state.itemDisplayName = resolved.displayName;
@@ -1800,7 +1809,7 @@ if ($('#btnGoNext')) $('#btnGoNext').addEventListener('click', () => {
 ============================================================ */
 const GIFT_STEP_TIPS = {
   1: '第一步：寫下送給誰、署名，以及一至兩句贈言。',
-  2: '第二步：點選六種課堂信物，或輸入名稱按「用這個物品」；命中一百件預製清單用對應插圖，否則隨機配一張課堂信物插圖。',
+  2: '第二步：點選六種課堂信物，或輸入名稱；系統會搜尋一百張預製插圖配對，否則用課堂預設插圖。',
   3: '第三步：可請 AI 起草七言絕句，或直接下一步（生成時會自動起草）。',
   4: '第四步：生成預覽，滿意後貼上共享牆提交。',
 };
@@ -2280,39 +2289,98 @@ function lookupPresetArt100(raw) {
   return null;
 }
 
-/**
- * Prefer the 100 pre-generated images (exact Chinese name) over the six classroom presets
- * so 車票 / 機票 / 行李箱 get their unique webp. Unmatched names get a random classroom default.
- * @param {string} raw
- * @returns {{ userLabel: string, displayName: string, itemKey: string, art: string, matched: string, note?: string, preset?: object } | null}
- */
-function resolveGiftItemFromInput(raw) {
-  const userLabel = String(raw || '').trim();
-  if (!userLabel) return null;
-
-  const art100 = lookupPresetArt100(userLabel);
-  const classroom = findPresetGiftItem(userLabel);
-
-  if (art100) {
-    if (classroom) {
-      return {
-        userLabel,
-        displayName: art100.name,
-        itemKey: classroom.k,
-        art: art100.url,
-        matched: 'preset100',
-        preset: classroom,
-        note: '已配對預製古風水彩插圖「' + art100.name + '」。',
-      };
+function lookupPresetArtSearchLocal(raw) {
+  try {
+    if (typeof PresetGiftArt !== 'undefined' && PresetGiftArt && typeof PresetGiftArt.searchPresetArt100 === 'function') {
+      return PresetGiftArt.searchPresetArt100(raw);
     }
+  } catch (_) { /* ignore */ }
+  return null;
+}
+
+function giftResultFromPreset100(userLabel, art100, matchKind, classroom) {
+  const kind = matchKind || 'preset100';
+  const noteByKind = {
+    preset100: '已配對預製古風水彩插圖「' + art100.name + '」。',
+    preset100_search: '已從一百張預製插圖中配對「' + art100.name + '」。',
+    preset100_agent: 'AI 已從一百張預製插圖中挑選「' + art100.name + '」。',
+  };
+  const note = noteByKind[kind] || noteByKind.preset100;
+  if (classroom) {
     return {
       userLabel,
       displayName: art100.name,
-      itemKey: 'custom',
+      itemKey: classroom.k,
       art: art100.url,
-      matched: 'preset100',
-      note: '已配對預製古風水彩插圖「' + art100.name + '」。',
+      matched: kind,
+      preset: classroom,
+      note,
     };
+  }
+  return {
+    userLabel,
+    displayName: art100.name,
+    itemKey: 'custom',
+    art: art100.url,
+    matched: kind,
+    note,
+  };
+}
+
+/** Server agent + fuzzy search over 100 pre-generated arts (typed input only). */
+async function lookupPresetArtSmart(raw) {
+  const userLabel = String(raw || '').trim();
+  if (!userLabel) return null;
+
+  const exact = lookupPresetArt100(userLabel);
+  if (exact) return { art100: exact, matchKind: 'preset100' };
+
+  if (classroomSessionAuth()) {
+    try {
+      const { ok, data } = await classroomFetchJson('/api/ai/match-preset-art', {
+        method: 'POST',
+        timeoutMs: 32000,
+        body: { itemName: userLabel },
+      });
+      if (ok && data && data.matched && data.imageUrl) {
+        return {
+          art100: { name: data.name, url: data.imageUrl },
+          matchKind: data.matchKind || 'preset100_search',
+        };
+      }
+    } catch (_) { /* fall through to local search */ }
+  }
+
+  const local = lookupPresetArtSearchLocal(userLabel);
+  if (local) return { art100: local, matchKind: 'preset100_search' };
+  return null;
+}
+
+/**
+ * Typed item name: search 100 pre-generated arts (agent + fuzzy), then six presets, else random default.
+ * @param {string} raw
+ */
+async function resolveGiftItemFromInput(raw) {
+  const userLabel = String(raw || '').trim();
+  if (!userLabel) return null;
+
+  const classroom = findPresetGiftItem(userLabel);
+  if (classroom && !lookupPresetArt100(userLabel)) {
+    const art = giftItemArt(classroom);
+    return {
+      userLabel,
+      displayName: classroom.name,
+      itemKey: classroom.k,
+      art,
+      matched: 'preset',
+      preset: classroom,
+      note: '已認得課堂信物「' + classroom.name + '」。',
+    };
+  }
+
+  const smart = await lookupPresetArtSmart(userLabel);
+  if (smart && smart.art100) {
+    return giftResultFromPreset100(userLabel, smart.art100, smart.matchKind, classroom);
   }
 
   if (classroom) {
@@ -2335,7 +2403,7 @@ function resolveGiftItemFromInput(raw) {
     itemKey: 'custom',
     art,
     matched: 'default',
-    note: '「' + userLabel + '」不在課堂信物清單內，已隨機配對一張六種信物插圖。',
+    note: '「' + userLabel + '」找不到合適的預製插圖，已隨機配對一張課堂預設插圖。',
   };
 }
 const ART_INK = '#3f3830';

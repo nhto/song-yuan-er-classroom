@@ -16,10 +16,40 @@ import {
   checkLocalQuota,
 } from '../services/localGiftStore.js';
 import { filterSensitive } from '../../workers/classroom-api/src/sensitive.js';
+import { matchPresetGiftArt } from '../services/presetGiftArtMatch.js';
 
 const router = Router();
 
 router.use(requireClassroomAuth);
+
+router.post('/match-preset-art', async (req, res) => {
+  const itemName = String(req.body?.itemName || '').trim();
+  if (!itemName) {
+    res.status(400).json({ error: 'item_name_required' });
+    return;
+  }
+  try {
+    const hit = await matchPresetGiftArt(itemName);
+    if (!hit) {
+      res.json({ matched: false, imageUrl: null, name: null });
+      return;
+    }
+    res.json({
+      matched: true,
+      imageUrl: hit.url,
+      name: hit.name,
+      matchKind: hit.matched,
+    });
+  } catch (err) {
+    const code = String(err?.message || '');
+    if (code === 'openrouter_not_configured') {
+      res.status(503).json({ error: 'openrouter_unavailable', matched: false });
+      return;
+    }
+    console.error('match-preset-art failed', err);
+    res.status(502).json({ error: 'match_failed', matched: false });
+  }
+});
 
 function localQuotaForAi(req, kind) {
   const { session, student } = req.classroom;

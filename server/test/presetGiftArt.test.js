@@ -7,6 +7,7 @@ import {
   PRESET_GIFT_ART_DIR,
   PRESET_GIFT_ART_BASE,
   findPresetArt100,
+  searchPresetArt100,
 } from '../services/presetGiftArt.js';
 
 describe('preset gift art (100)', () => {
@@ -58,6 +59,16 @@ describe('preset gift art (100)', () => {
     assert.equal(findPresetArt100('一塊發光的石頭'), null);
     assert.equal(findPresetArt100(''), null);
     assert.equal(findPresetArt100('   '), null);
+  });
+
+  it('fuzzy-search maps phrases to preset art', () => {
+    assert.equal(searchPresetArt100('一封手寫信')?.name, '手寫信');
+    assert.equal(searchPresetArt100('火車票')?.filename, '88-train-ticket.webp');
+    assert.equal(searchPresetArt100('圍巾')?.filename, '67-scarf.webp');
+  });
+
+  it('search returns null when nothing fits', () => {
+    assert.equal(searchPresetArt100('一塊發光的石頭'), null);
   });
 });
 
