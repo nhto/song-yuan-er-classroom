@@ -107,29 +107,30 @@ export function Panel6() {
               <div className="mt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[18px] text-[#8a7a62]">
-                    選一件代表離別的物品（點卡片可看解釋；按「選這件作為代表」後才能下一步）
+                    輸入一件代表離別的物品（例如：柳、酒、行李箱，或你自己想到的信物），按「用這個物品」確認。
+                    課堂內建的六種信物會直接用古風插圖；其他名稱會請 AI 幫你畫一張。
                   </p>
                   <span className="chip px-3 py-1 text-[16px]" id="itemTally">
                     尚未選擇代表物品
                   </span>
                 </div>
-                <div className="mt-2 gift-grid" id="itemPick" />
-                <div id="itemInfo" className="hidden mt-3 card-soft px-4 py-3" />
+                <div className="mt-2 gift-grid hidden" id="itemPick" aria-hidden="true" />
                 <div className="mt-3 flex flex-wrap items-end gap-2.5">
                   <label className="block flex-1 min-w-[200px]">
-                    <span className="text-[18px] text-[#8a7a62]">或自訂物品（例如：一封手寫信、一條圍巾）</span>
+                    <span className="text-[18px] text-[#8a7a62]">離別信物（請輸入名稱）</span>
                     <input
                       id="itemCustom"
                       type="text"
                       maxLength={12}
-                      placeholder="輸入物品，AI 會依它畫一張古風水彩插圖"
+                      placeholder="例如：柳、酒、圍巾、一封手寫信"
                       className="w-full mt-1.5 px-4 py-2.5 text-[22px] rounded-xl border border-[rgba(120,96,60,.3)] bg-[rgba(255,253,248,.95)] focus:outline-none focus:border-[rgba(179,64,47,.7)]"
                     />
                   </label>
-                  <button id="btnItemCustom" type="button" className="btn btn-ghost px-5 py-2.5 text-[21px]">
+                  <button id="btnItemCustom" type="button" className="btn btn-primary px-5 py-2.5 text-[21px]">
                     用這個物品
                   </button>
                 </div>
+                <div id="itemInfo" className="hidden mt-3 card-soft px-4 py-3" />
               </div>
 
               <div className="mt-5 flex flex-wrap gap-2.5">

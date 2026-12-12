@@ -303,40 +303,49 @@ function giftArtImgTag(src, alt, fallbackName) {
 }
 
 /**
+ * 學生輸入信物：命中課堂六種則用 ART_LIB；否則 OpenRouter 生圖。
  * @param {string} itemName
- * @param {{ customPick?: boolean, commitCustom?: boolean }} opts
  */
-async function generateGiftArtForItem(itemName, opts) {
-  opts = opts || {};
+async function confirmStudentGiftItem(itemName) {
+  const name = String(itemName || '').trim();
+  if (!name) return { ok: false };
+  const preset = findPresetGiftItem(name);
   setGiftIllustrationLoading(true);
-  if (opts.customPick) {
-    state.itemCustomName = itemName;
-    state.itemPick = 'custom';
-    state.customArt = makeCustomArt(itemName);
-    if (opts.commitCustom) state.itemChosen = 'custom';
-    renderItems();
-    renderItemInfo();
-  }
-  let remote = null;
-  let art = makeCustomArt(itemName);
-  let fromAi = false;
-  try {
-    try {
-      remote = await requestItemIllustration(itemName);
-    } catch (_) {
-      remote = null;
-    }
-    art = await resolveGiftArtUrl(remote, itemName);
-    fromAi = Boolean(remote && art === remote);
+  state.itemCustomName = preset ? preset.name : name;
+
+  if (preset) {
+    state.itemPick = preset.k;
+    state.itemChosen = preset.k;
+    const art = makeCustomArt(preset.name);
     state.artUrl = art;
-    if (opts.customPick) state.customArt = art;
-  } finally {
+    state.customArt = art;
     setGiftIllustrationLoading(false);
     renderItems();
     renderItemInfo();
     syncGiftStepNav();
+    return { ok: true, art, fromAi: false, preset: true };
   }
-  return { art, fromAi };
+
+  state.itemPick = 'custom';
+  state.itemChosen = 'custom';
+  state.customArt = makeCustomArt(name);
+  renderItems();
+  renderItemInfo();
+  let remote = null;
+  try {
+    remote = await requestItemIllustration(name);
+  } catch (_) {
+    remote = null;
+  }
+  const art = await resolveGiftArtUrl(remote, name);
+  const fromAi = Boolean(remote && art === remote);
+  state.artUrl = art;
+  state.customArt = art;
+  setGiftIllustrationLoading(false);
+  renderItems();
+  renderItemInfo();
+  syncGiftStepNav();
+  return { ok: true, art, fromAi, preset: false };
 }
 
 /** 呼叫 AI 插圖；失敗或 feature flag 關閉時回傳 null（呼叫端用 makeCustomArt） */
@@ -1741,7 +1750,7 @@ if ($('#btnGoNext')) $('#btnGoNext').addEventListener('click', () => {
 ============================================================ */
 const GIFT_STEP_TIPS = {
   1: '第一步：寫下送給誰、署名，以及一至兩句贈言。',
-  2: '第二步：點選一件離別信物，並按「選這件作為代表」。',
+  2: '第二步：輸入離別信物名稱，按「用這個物品」確認（內建六種用課堂插圖，其餘由 AI 繪製）。',
   3: '第三步：可請 AI 起草七言絕句，或直接下一步（生成時會自動起草）。',
   4: '第四步：生成預覽，滿意後貼上共享牆提交。',
 };
@@ -1753,8 +1762,7 @@ function renderGiftSteps() {
   imgStepOn($('#giftStep4Pill'), s === 4, s > 4);
 }
 function giftItemReadyForNext() {
-  if (state.itemChosen) return true;
-  return state.itemPick === 'custom' && !!state.itemCustomName && !!state.customArt;
+  return !!state.itemChosen && !!(state.artUrl || state.customArt);
 }
 function syncGiftStepNav() {
   if (giftFormLocked()) return;
@@ -1783,11 +1791,8 @@ function giftValidateStep(step) {
   }
   if (step === 2) {
     if (!giftItemReadyForNext()) {
-      toast('請先選定一件代表信物（或按「用這個物品」完成自訂）');
+      toast('請先輸入信物名稱，並按「用這個物品」');
       return false;
-    }
-    if (!state.itemChosen && giftItemReadyForNext()) {
-      state.itemChosen = state.itemPick === 'custom' ? 'custom' : state.itemPick;
     }
     return true;
   }
@@ -1802,6 +1807,15 @@ function bindGiftStepper() {
   window.__giftStepperBound = true;
   const t = $('#cardText');
   if (t) t.addEventListener('input', syncGiftStepNav);
+  const itemIn = $('#itemCustom');
+  if (itemIn) {
+    itemIn.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        void handleItemCustomClick();
+      }
+    });
+  }
   if ($('#btnGiftStepNext1')) $('#btnGiftStepNext1').addEventListener('click', () => {
     if (!giftValidateStep(1)) return;
     showGiftStep(2);
@@ -1920,6 +1934,30 @@ const ITEMS = [
   }
 ];
 
+/** @returns {typeof ITEMS[number] | null} */
+function findPresetGiftItem(raw) {
+  const t = String(raw || '').trim();
+  if (!t) return null;
+  for (const it of ITEMS) {
+    if (it.name === t) return it;
+    const parts = it.name.split(/[\/／]/).map(s => s.trim()).filter(Boolean);
+    if (parts.some(p => p === t)) return it;
+  }
+  const alias = {
+    liu: /^柳(枝|條|樹)?$|^折柳$/,
+    jiu: /^酒(壺|杯|樽)?$/,
+    ting: /^長亭$/,
+    ticket: /^(車票|機票|火車票|登機牌)$/,
+    box: /^(行李箱|行李|行囊|箱子)$/,
+    photo: /^(相片|照片|合影)$/,
+  };
+  for (const it of ITEMS) {
+    const re = alias[it.k];
+    if (re && re.test(t)) return it;
+  }
+  return null;
+}
+
 /* 每首都是寫完整的七言絕句：起句寫景、承句敘別、轉句仄收（不押韻）、合句祝願；
    第 1、2、4 句同韻，整首一氣讀下，不再逐句拼湊 */
 const QUATRAINS = [
@@ -1985,32 +2023,10 @@ function scrollInfoIntoView(){
 
 function renderItems() {
   const box = $('#itemPick');
-  if (!box) return;
-  box.innerHTML = '';
-  ITEMS.forEach(it => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    const picked = state.itemChosen === it.k;
-    const viewing = state.itemPick === it.k;
-    b.className = 'gift-item' + (viewing ? ' view' : '') + (picked ? ' picked' : '');
-    b.dataset.k = it.k;
-    b.innerHTML = '<div class="gift-thumb"><img src="' + makeCustomArt(it.name) + '" alt="' + esc(it.name) + ' 古風水彩插圖"></div>' +
-      '<p class="gift-name">' + esc(it.name) + '</p>' +
-      '<p class="gift-era">' + esc(it.era) + '</p>' +
-      (picked ? '<span class="gift-flag">已選為代表</span>' : (viewing ? '<span class="gift-flag view">查看中</span>' : ''));
-    b.addEventListener('click', () => { state.itemPick = it.k; renderItems(); renderItemInfo(); scrollInfoIntoView(); });
-    box.appendChild(b);
-  });
-  if (state.itemChosen === 'custom') {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'gift-item' + (state.itemPick === 'custom' ? ' view' : '') + ' picked';
-    b.innerHTML = '<div class="gift-thumb">' + giftArtImgTag(state.customArt, '自訂信物插圖', state.itemCustomName) + '</div>' +
-      '<p class="gift-name">' + esc(state.itemCustomName || '自訂信物') + '</p>' +
-      '<p class="gift-era">自訂 · 你選的物品</p>' +
-      '<span class="gift-flag">已選為代表</span>';
-    b.addEventListener('click', () => { state.itemPick = 'custom'; renderItems(); renderItemInfo(); scrollInfoIntoView(); });
-    box.appendChild(b);
+  if (box) {
+    box.innerHTML = '';
+    box.classList.add('hidden');
+    box.setAttribute('aria-hidden', 'true');
   }
   const tal = $('#itemTally');
   if (tal) {
@@ -2023,26 +2039,52 @@ function renderItems() {
 function renderItemInfo() {
   const box = $('#itemInfo');
   if (!box) return;
-  let it = null;
-  if (state.itemPick === 'custom') {
-    if (!state.itemCustomName) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-    it = { name: state.itemCustomName, era: '自訂 · 你選的物品', img: state.customArt,
-      points: ['這是你自己挑選的物品，它對你和收卡人有着特別的意義。',
-               '插圖已依這個物品生成古風水彩風格，會印在贈言卡上，並作為卡面底紋。'] };
-  } else {
-    const raw = ITEMS.find(x => x.k === state.itemPick) || null;
-    it = raw ? { name: raw.name, era: raw.era, points: raw.points, img: makeCustomArt(raw.name) } : null;
+  if (!state.itemChosen && !state.giftArtLoading) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
   }
-  if (!it) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  let it = null;
+  if (state.itemChosen === 'custom') {
+    if (!state.itemCustomName && !state.giftArtLoading) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    it = {
+      name: state.itemCustomName || '信物',
+      era: '自訂 · AI 古風水彩',
+      img: state.artUrl || state.customArt,
+      points: [
+        '這是你自己輸入的物品，它對你和收卡人有著特別的意義。',
+        '插圖依這個名稱生成古風水彩風格，會印在贈言卡上，並作為卡面底紋。',
+      ],
+    };
+  } else {
+    const raw = ITEMS.find(x => x.k === state.itemChosen) || null;
+    it = raw
+      ? {
+          name: raw.name,
+          era: raw.era,
+          points: raw.points,
+          img: state.artUrl || makeCustomArt(raw.name),
+        }
+      : null;
+  }
+  if (!it) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
   box.classList.remove('hidden');
-  const picked = state.itemChosen === state.itemPick;
-  const artWrap = state.giftArtLoading && state.itemPick === 'custom'
+  const imgSrc = it.img || makeCustomArt(it.name);
+  const artWrap = state.giftArtLoading
     ? '<div class="card-art gift-art-busy shrink-0" style="flex:0 0 74px; height:74px;">' +
-        (it.img ? giftArtImgTag(it.img, it.name + ' 古風水彩插圖', it.name) : '') +
+        giftArtImgTag(imgSrc, it.name + ' 古風水彩插圖', it.name) +
         '<div class="gift-art-loading" aria-hidden="true"><span></span><span></span><span></span></div>' +
       '</div>'
     : '<div class="card-art shrink-0" style="flex:0 0 74px; height:74px;">' +
-        (it.img ? giftArtImgTag(it.img, it.name + ' 古風水彩插圖', it.name) : '') + '</div>';
+        giftArtImgTag(imgSrc, it.name + ' 古風水彩插圖', it.name) + '</div>';
   box.innerHTML = '<div class="flex flex-wrap gap-3.5 items-start">' +
       artWrap +
       '<div class="flex-1 min-w-[200px]">' +
@@ -2050,32 +2092,10 @@ function renderItemInfo() {
           '<span class="text-[17px] text-[#8a7a62] ml-2 font-normal">' + esc(it.era) + '</span></p>' +
         '<ul class="mt-2 space-y-1 text-[20px] text-[#6d6152] leading-relaxed">' +
           it.points.map(p => '<li>· ' + esc(p) + '</li>').join('') + '</ul>' +
-        '<div class="mt-3 flex flex-wrap items-center gap-2.5">' +
-          '<button id="btnItemPick" class="btn ' + (picked ? 'btn-ghost' : 'btn-primary') + ' px-4 py-2 text-[20px]">' +
-            (picked ? '✓ 已選為代表' : '選這件作為代表') + '</button>' +
-          '<span class="text-[18px] text-[#8a7a62]">選定後，贈言卡會以它作底紋，並配上同樣的插圖</span>' +
-        '</div>' +
+        '<p class="mt-3 text-[18px] text-[#8a7a62]">已選為代表信物；贈言卡會以它作底紋，並配上同樣的插圖。</p>' +
       '</div>' +
     '</div>';
-  $('#btnItemPick').addEventListener('click', async () => {
-    if (giftFormLocked()) { toast('已提交，無法再換信物'); return; }
-    if (state.itemChosen === state.itemPick) { toast('這件已經是代表物品了'); return; }
-    state.itemChosen = state.itemPick;
-    const c0 = chosenItem();
-    if (c0 && c0.name && state.itemChosen !== 'custom') {
-      toast('正在生成古風水彩插圖…');
-      const { art, fromAi } = await generateGiftArtForItem(c0.name);
-      if (!fromAi && classroomAiAuth()) {
-        toast('已改用課堂插圖（網路或 AI 暫不可用）');
-      }
-      void art;
-    }
-    renderItems(); renderItemInfo();
-    syncGiftStepNav();
-    addScore(1, '選定離別信物 +1 ★');
-    const c = chosenItem();
-    toast('已選定代表物品：' + (c ? c.name : ''));
-  });
+  scrollInfoIntoView();
 }
 
 /* ============================================================
@@ -2836,13 +2856,20 @@ async function handleItemCustomClick() {
   if (giftFormLocked()) { toast('已提交，無法再換信物'); return; }
   const v = $('#itemCustom').value.trim();
   if (!v) { toast('請先輸入物品名稱'); $('#itemCustom').focus(); return; }
-  toast('正在生成古風水彩插圖…');
-  const { fromAi } = await generateGiftArtForItem(v, { customPick: true, commitCustom: true });
-  if (!fromAi && classroomAiAuth()) {
-    toast('已改用課堂插圖（網路或 AI 暫不可用）');
+  const preset = findPresetGiftItem(v);
+  toast(preset ? '正在載入課堂信物插圖…' : '正在生成古風水彩插圖…');
+  const result = await confirmStudentGiftItem(v);
+  if (!result.ok) return;
+  addScore(1, '離別信物 +1 ★');
+  if (result.preset) {
+    toast('已選定課堂信物：' + (chosenItem() ? chosenItem().name : v));
+  } else if (result.fromAi) {
+    toast('已用 AI 為「' + v + '」生成古風水彩插圖');
+  } else if (classroomAiAuth()) {
+    toast('已改用課堂插圖顯示「' + v + '」（AI 暫不可用）');
+  } else {
+    toast('已選定「' + v + '」');
   }
-  addScore(1, '自訂信物 +1 ★');
-  toast(fromAi ? '已用「' + v + '」生成古風水彩插圖' : '已用課堂插圖顯示「' + v + '」');
 }
 function bindGiftWriters() {
   const mount = document.getElementById('classroom-mount');
