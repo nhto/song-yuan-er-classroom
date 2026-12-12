@@ -8,8 +8,7 @@ import {
 } from '../session/classroomBridge';
 import type { ClassroomRole, InteractionType, SessionState, SubmitPayload } from '../session/types';
 import { useSessionSocket } from '../session/useSessionSocket';
-import { getDisplayId, getSessionId } from '../session/sessionStorage';
-import { fetchSessionInfo } from '../session/sessionApi';
+import { getDisplayId } from '../session/sessionStorage';
 import { LiveDashboard } from '../teacher/LiveDashboard';
 import { TeacherLessonQrButton } from '../teacher/TeacherLessonQrButton';
 import { defaultInteractionGates } from '../session/interactions';
@@ -18,9 +17,10 @@ type SyncedClassroomProps = {
   role: ClassroomRole;
   token: string;
   badge?: string;
+  initialStudentCount?: number;
 };
 
-export function SyncedClassroom({ role, token, badge }: SyncedClassroomProps) {
+export function SyncedClassroom({ role, token, badge, initialStudentCount }: SyncedClassroomProps) {
   const [legacyReady, setLegacyReady] = useState(false);
   const [sessionState, setSessionState] = useState<SessionState | null>(null);
   const displayId = role === 'student' ? getDisplayId() : null;
@@ -49,13 +49,9 @@ export function SyncedClassroom({ role, token, badge }: SyncedClassroomProps) {
   });
 
   useEffect(() => {
-    if (role !== 'teacher') return;
-    const sessionId = getSessionId();
-    if (!sessionId) return;
-    fetchSessionInfo(sessionId)
-      .then((d) => setStudentCount(d.studentCount))
-      .catch(() => {});
-  }, [role, setStudentCount]);
+    if (role !== 'teacher' || initialStudentCount === undefined) return;
+    setStudentCount(initialStudentCount);
+  }, [role, initialStudentCount, setStudentCount]);
 
   useEffect(() => {
     const onToast = (e: Event) => {

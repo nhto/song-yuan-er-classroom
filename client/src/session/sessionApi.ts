@@ -35,3 +35,18 @@ export async function fetchSessionInfo(sessionId: string) {
   const res = await fetch(`/api/sessions/${sessionId}`);
   return parseJson<{ sessionId: string; classLabel: string; studentCount: number }>(res);
 }
+
+export type ClassroomAuthInfo = {
+  sessionId: string;
+  classLabel: string;
+  role: 'teacher' | 'student';
+  displayId: string | null;
+  studentCount: number;
+};
+
+export async function validateClassroomAuth(token: string): Promise<ClassroomAuthInfo> {
+  const res = await fetch('/api/sessions/auth/me', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return parseJson<ClassroomAuthInfo>(res);
+}

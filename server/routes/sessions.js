@@ -32,6 +32,17 @@ router.post('/', (req, res) => {
   });
 });
 
+router.get('/auth/me', requireClassroomAuth, (req, res) => {
+  const { session, role, student } = req.classroom;
+  res.json({
+    sessionId: session.id,
+    classLabel: session.classLabel || '',
+    role,
+    displayId: student?.displayId ?? null,
+    studentCount: session.students.size,
+  });
+});
+
 router.get('/:sessionId/report', requireClassroomAuth, requireTeacher, async (req, res) => {
   const session = getSession(req.params.sessionId);
   if (!session) {

@@ -59,6 +59,7 @@ export function attachSessionHub(httpServer) {
     if (role === 'teacher') {
       socket.emit('sync:responses', listResponses(session));
       socket.emit('sync:scores', serializeScores(session));
+      socket.emit('session:student_joined', { studentCount: session.students.size });
     }
     if (role === 'student' && student) {
       socket.emit('sync:scores', getStudentScoreSnapshot(session, student.studentKey));

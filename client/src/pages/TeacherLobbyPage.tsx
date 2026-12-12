@@ -1,12 +1,14 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { createSession, fetchSessionInfo } from '../session/sessionApi';
-import { getTeacherToken, saveTeacherSession } from '../session/sessionStorage';
+import { createSession, fetchSessionInfo, validateClassroomAuth } from '../session/sessionApi';
+import { clearSessionAuth, getTeacherToken, saveTeacherSession } from '../session/sessionStorage';
 import { normalizeClassroomCode } from '../session/classroomCode';
 
 export function TeacherLobbyPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const sessionExpired = (location.state as { sessionExpired?: boolean } | null)?.sessionExpired;
   const [joinUrl, setJoinUrl] = useState('');
   const [sessionId, setSessionId] = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,9 +20,16 @@ export function TeacherLobbyPage() {
 
   useEffect(() => {
     const existing = getTeacherToken();
-    if (existing) {
-      navigate('/teacher/classroom', { replace: true });
-    }
+    if (!existing) return;
+    validateClassroomAuth(existing)
+      .then((data) => {
+        if (data.role === 'teacher') {
+          navigate('/teacher/classroom', { replace: true });
+        }
+      })
+      .catch(() => {
+        clearSessionAuth();
+      });
   }, [navigate]);
 
   async function handleJoinByCode(e: FormEvent) {
@@ -67,6 +76,11 @@ export function TeacherLobbyPage() {
     <div className="min-h-screen bg-canvas paper-tex px-4 py-10">
       <div className="max-w-2xl mx-auto card p-6 md:p-8">
         <h1 className="display text-[32px] font-bold">老師 · 建立課堂</h1>
+        {sessionExpired && (
+          <p className="mt-3 text-[17px] text-[#b3402f]">
+            先前的課堂已失效（伺服器可能已重啟）。請重新建立課堂。
+          </p>
+        )}
         <p className="text-[19px] text-[#6d6152] mt-2">
           先設定班別，建立後顯示 QR；學生掃描後只需輸入學號。你切換關卡時，全班 iPad 會同步跟隨。
         </p>

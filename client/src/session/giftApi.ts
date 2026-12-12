@@ -1,4 +1,4 @@
-import { getSessionId, getTeacherToken } from './sessionStorage';
+import { clearSessionAuth, getSessionId, getTeacherToken } from './sessionStorage';
 
 export type GiftCardRecord = {
   id: string;
@@ -29,6 +29,11 @@ export async function fetchGiftCards(): Promise<GiftCardRecord[]> {
     headers: authHeaders(),
   });
   const data = await res.json();
+  if (res.status === 401) {
+    clearSessionAuth();
+    window.location.assign('/teacher');
+    throw new Error('session_expired');
+  }
   if (!res.ok) throw new Error(data.error || res.statusText);
   return data.giftCards || [];
 }

@@ -27,7 +27,15 @@ export function JoinPage() {
           `班別 ${d.classLabel || '—'} · 已有 ${d.studentCount} 位學生加入`,
         );
       })
-      .catch(() => setInfo(null));
+      .catch((err) => {
+        setInfo(null);
+        const msg = err instanceof Error ? err.message : '';
+        setError(
+          msg === 'session_not_found' || msg.includes('session_not_found')
+            ? '找不到此課堂（可能已結束或代碼錯誤）'
+            : msg || '無法載入課堂資訊',
+        );
+      });
   }, [sessionId, navigate]);
 
   async function handleSubmit(e: FormEvent) {
