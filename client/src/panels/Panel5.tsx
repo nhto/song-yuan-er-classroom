@@ -1,7 +1,7 @@
 /** 關卡六 · 品析詩情 */
 export function Panel5() {
   return (
-    <section id="panel-5" className="panel hidden" data-student-interaction="explore">
+    <section id="panel-5" className="panel hidden" data-teacher-only-interaction="analysis">
         <div className="panel-in">
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">陸</span>

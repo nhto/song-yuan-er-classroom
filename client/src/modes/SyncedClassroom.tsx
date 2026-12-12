@@ -4,6 +4,7 @@ import {
   applyAskReleased,
   applyInteractionGates,
   applySyncedPanel,
+  applySyncedImgStep,
   installClassroomBridge,
   syncTeacherReleaseAskButton,
   syncTeacherNextStepButton,
@@ -31,6 +32,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
   const onState = useCallback((state: SessionState) => {
     setSessionState(state);
     applySyncedPanel(state.panel);
+    applySyncedImgStep(state.imgStep);
     applyAskReleased(!!state.askReleased);
     applyInteractionGates(state.interactionGates);
     if (role === 'teacher') {
@@ -76,6 +78,13 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     [patchState],
   );
 
+  const handleTeacherImgStepChange = useCallback(
+    (step: number) => {
+      patchState({ imgStep: step });
+    },
+    [patchState],
+  );
+
   const handleSubmitResponse = useCallback(
     (body: SubmitPayload) => {
       submitResponse(body);
@@ -109,6 +118,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
 
   const bridgeHandlersRef = useRef({
     handleTeacherPanelChange,
+    handleTeacherImgStepChange,
     handleTeacherReleaseAsk,
     handleSubmitResponse,
     handleScoreDelta,
@@ -116,6 +126,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
   });
   bridgeHandlersRef.current = {
     handleTeacherPanelChange,
+    handleTeacherImgStepChange,
     handleTeacherReleaseAsk,
     handleSubmitResponse,
     handleScoreDelta,
@@ -133,6 +144,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
       onTeacherPanelChange:
         role === 'teacher' ? (panel) => h.handleTeacherPanelChange(panel) : undefined,
       onTeacherReleaseAsk: role === 'teacher' ? () => h.handleTeacherReleaseAsk() : undefined,
+      onTeacherImgStepChange: role === 'teacher' ? (step) => h.handleTeacherImgStepChange(step) : undefined,
       onSubmitResponse: role === 'student' ? (body) => h.handleSubmitResponse(body) : undefined,
       onScoreDelta: role === 'student' ? (delta) => h.handleScoreDelta(delta) : undefined,
       onGiftRevoked: role === 'student' ? (ids) => h.handleGiftRevoked(ids) : undefined,

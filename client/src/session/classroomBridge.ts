@@ -11,6 +11,7 @@ export type ClassroomBridgeOptions = {
   interactionGates?: InteractionGates;
   askReleased?: boolean;
   onTeacherReleaseAsk?: () => void;
+  onTeacherImgStepChange?: (step: number) => void;
 };
 
 declare global {
@@ -23,6 +24,7 @@ declare global {
       askReleased?: boolean;
       onPanelChange?: (panel: number) => void;
       onReleaseAsk?: () => void;
+      onImgStepChange?: (step: number) => void;
       onSubmitResponse?: (body: SubmitPayload) => void;
       onScoreDelta?: (delta: number) => void;
     };
@@ -42,6 +44,7 @@ export function installClassroomBridge(options: ClassroomBridgeOptions) {
     askReleased: !!options.askReleased,
     onPanelChange: options.role === 'teacher' ? options.onTeacherPanelChange : undefined,
     onReleaseAsk: options.role === 'teacher' ? options.onTeacherReleaseAsk : undefined,
+    onImgStepChange: options.role === 'teacher' ? options.onTeacherImgStepChange : undefined,
     onSubmitResponse: options.role === 'student' ? options.onSubmitResponse : undefined,
     onScoreDelta: options.role === 'student' ? options.onScoreDelta : undefined,
   };
@@ -111,6 +114,12 @@ export function applySyncedPanel(panel: number) {
   if (typeof window.__classroomGoPanel === 'function') {
     window.__classroomGoPanel(panel, { fromSync: true });
   }
+}
+
+export function applySyncedImgStep(step: number | undefined) {
+  if (typeof step !== 'number') return;
+  const fn = (window as unknown as { __classroomApplyImgStep?: (s: number) => void }).__classroomApplyImgStep;
+  if (typeof fn === 'function') fn(step);
 }
 
 export function teardownClassroomBridge() {

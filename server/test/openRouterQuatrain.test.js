@@ -29,6 +29,7 @@ describe('OpenRouter quatrain (Express)', () => {
   /** @type {{ server: import('node:http').Server, base: string }} */
   let ctx;
   let studentToken;
+  let teacherToken;
   let sessionId;
 
   before(async () => {
@@ -41,6 +42,21 @@ describe('OpenRouter quatrain (Express)', () => {
 
     globalThis.fetch = async (url, init) => {
       if (String(url).includes('openrouter.ai')) {
+        const body = init?.body ? JSON.parse(String(init.body)) : {};
+        if (body.modalities || String(body.model || '').includes('flux')) {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    images: [{ image_url: { url: 'data:image/jpeg;base64,ZmFrZQ==' } }],
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          );
+        }
         return new Response(
           JSON.stringify({
             choices: [
@@ -60,6 +76,7 @@ describe('OpenRouter quatrain (Express)', () => {
     resetLocalGiftStore();
     const created = createSession({ get: () => null, protocol: 'http' }, '5A');
     sessionId = created.sessionId;
+    teacherToken = created.teacherToken;
     const joined = joinSession(sessionId, '7');
     studentToken = joined.studentToken;
 
@@ -77,6 +94,26 @@ describe('OpenRouter quatrain (Express)', () => {
 
   beforeEach(() => {
     resetLocalGiftStore();
+  });
+
+  it('returns imageUrl via OpenRouter when Cloudflare is off', async () => {
+    const joined = joinSession(sessionId, '10');
+    const res = await fetch(`${ctx.base}/api/ai/item-illustration`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        Authorization: `Bearer ${joined.studentToken}`,
+      },
+      body: JSON.stringify({
+        itemName: '柳枝',
+        style: 'guofeng_watercolor_picturebook',
+      }),
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.provider, 'openrouter');
+    assert.ok(String(data.imageUrl).startsWith('data:image/jpeg;base64,'));
+    assert.equal(typeof data.remaining, 'number');
   });
 
   it('returns four lines via OpenRouter when Cloudflare is off', async () => {
@@ -99,6 +136,25 @@ describe('OpenRouter quatrain (Express)', () => {
     assert.deepEqual(data.lines, sampleLines);
     assert.ok(Array.isArray(data.keywords));
     assert.equal(typeof data.remaining, 'number');
+  });
+
+  it('allows teacher preview quatrain via OpenRouter without student quota', async () => {
+    const res = await fetch(`${ctx.base}/api/ai/quatrain`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        Authorization: `Bearer ${teacherToken}`,
+      },
+      body: JSON.stringify({
+        message: '謝謝你這些年來的陪伴',
+        itemName: '手寫信',
+        toName: '好友',
+      }),
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.provider, 'openrouter');
+    assert.deepEqual(data.lines, sampleLines);
   });
 
   it('enforces local quatrain quota with OpenRouter enabled', async () => {

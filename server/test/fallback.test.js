@@ -78,6 +78,7 @@ describe('USE_CLOUDFLARE_AI=0 fallback + gift-card API', () => {
     assert.equal(status, 503);
     assert.equal(data.fallback, true);
     assert.equal(data.error, 'ai_fallback');
+    assert.equal(data.reason, 'no_ai_provider');
   });
 
   it('AI quatrain returns fallback so client can use genPoemLines', async () => {

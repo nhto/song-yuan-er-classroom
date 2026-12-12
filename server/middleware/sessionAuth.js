@@ -1,4 +1,5 @@
 import { resolveToken } from '../sessionStore.js';
+import { cloudflareProxyEnabled, openRouterApiKey } from '../services/config.js';
 
 /**
  * Resolve Bearer token from Authorization header into req.classroom.
@@ -33,4 +34,24 @@ export function requireTeacher(req, res, next) {
     return;
   }
   next();
+}
+
+/**
+ * Students always pass. Teachers may call local OpenRouter AI routes for in-class preview.
+ */
+export function requireStudentOrLocalOpenRouterAi(req, res, next) {
+  if (req.classroom?.role === 'student' && req.classroom.student) {
+    next();
+    return;
+  }
+  if (
+    req.classroom?.role === 'teacher' &&
+    !cloudflareProxyEnabled() &&
+    openRouterApiKey()
+  ) {
+    req.classroom.aiTeacherPreview = true;
+    next();
+    return;
+  }
+  res.status(403).json({ error: 'student_only' });
 }

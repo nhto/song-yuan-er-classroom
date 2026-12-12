@@ -27,6 +27,10 @@ export function openRouterTextModel() {
   return String(process.env.OPENROUTER_TEXT_MODEL || 'qwen/qwen3-7-flash').trim();
 }
 
+export function openRouterImageModel() {
+  return String(process.env.OPENROUTER_IMAGE_MODEL || 'black-forest-labs/flux-schnell').trim();
+}
+
 export function openRouterBaseUrl() {
   return String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1')
     .trim()
@@ -53,5 +57,9 @@ export function openRouterProviderSort() {
 }
 
 export function openRouterQuatrainEnabled() {
+  return Boolean(openRouterApiKey());
+}
+
+export function openRouterIllustrationEnabled() {
   return Boolean(openRouterApiKey());
 }

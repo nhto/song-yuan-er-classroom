@@ -10,6 +10,8 @@ export type SessionState = {
   interactionGates: InteractionGates;
   /** Teacher pressed「開放學生作答」on panel 1 */
   askReleased?: boolean;
+  /** 品析詩情（關卡 6）子步驟 1–4，由老師操控 */
+  imgStep?: number;
 };
 
 export type StudentResponse = {

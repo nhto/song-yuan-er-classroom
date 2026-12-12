@@ -10,10 +10,13 @@ import aiRouter from './routes/ai.js';
 import { attachSessionHub } from './sessionHub.js';
 import {
   cloudflareProxyEnabled,
+  openRouterIllustrationEnabled,
+  openRouterImageModel,
   openRouterQuatrainEnabled,
   openRouterTextModel,
   useCloudflareAi,
 } from './services/config.js';
+import { polishFarewellViaOpenRouter } from './services/polishService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
@@ -59,16 +62,13 @@ app.get('/api/health', (_req, res) => {
     useCloudflareAi: useCloudflareAi(),
     cloudflareProxy: cloudflareProxyEnabled(),
     openRouterQuatrain: openRouterQuatrainEnabled(),
+    openRouterIllustration: openRouterIllustrationEnabled(),
     openRouterTextModel: openRouterQuatrainEnabled() ? openRouterTextModel() : null,
+    openRouterImageModel: openRouterIllustrationEnabled() ? openRouterImageModel() : null,
   });
 });
 
-app.post('/api/polish', (req, res) => {
-  const text = String(req.body?.text || '').trim();
-  if (!text) {
-    res.status(400).json({ error: 'text is required' });
-    return;
-  }
+function polishFarewellLocal(text) {
   let out = text.replace(/[。！!？?]$/, '');
   const tips = [];
   if (!/願|祝|珍重|安好|平安/.test(out)) {
@@ -85,7 +85,25 @@ app.post('/api/polish', (req, res) => {
   }
   out = out.replace(/^願你願你/, '願你');
   if (!out.endsWith('。')) out += '。';
-  res.json({ out, tips });
+  return { out, tips, provider: 'local' };
+}
+
+app.post('/api/polish', async (req, res) => {
+  const text = String(req.body?.text || '').trim();
+  if (!text) {
+    res.status(400).json({ error: 'text is required' });
+    return;
+  }
+  if (!cloudflareProxyEnabled() && openRouterQuatrainEnabled()) {
+    try {
+      const result = await polishFarewellViaOpenRouter(text);
+      res.json(result);
+      return;
+    } catch (err) {
+      console.error('openrouter polish failed', err);
+    }
+  }
+  res.json(polishFarewellLocal(text));
 });
 
 app.use('/api/sessions', sessionsRouter);

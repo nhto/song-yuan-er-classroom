@@ -21,6 +21,7 @@ function defaultState() {
     visited: [0],
     interactionGates: defaultInteractionGates(),
     askReleased: false,
+    imgStep: 1,
   };
 }
 
@@ -131,6 +132,9 @@ export function patchSessionState(session, patch) {
   if (typeof patch.askReleased === 'boolean') {
     session.state.askReleased = patch.askReleased;
   }
+  if (typeof patch.imgStep === 'number') {
+    session.state.imgStep = Math.max(1, Math.min(4, Math.floor(patch.imgStep)));
+  }
   return session.state;
 }
 
@@ -143,6 +147,7 @@ export function serializeState(state) {
       ...(state.interactionGates || {}),
     },
     askReleased: !!state.askReleased,
+    imgStep: typeof state.imgStep === 'number' ? state.imgStep : 1,
   };
 }
 

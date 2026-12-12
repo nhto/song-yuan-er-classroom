@@ -239,10 +239,17 @@ window.classroomUnlockGiftAfterRevoke = function (displayIds) {
   toast('老師已刪除你的贈言記錄，可以重新提交');
 };
 
+function classroomAiAuth() {
+  const auth = classroomSessionAuth();
+  if (!auth) return null;
+  if (auth.role === 'student' || auth.role === 'teacher') return auth;
+  return null;
+}
+
 /** 呼叫 AI 插圖；失敗或 feature flag 關閉時回傳 null（呼叫端用 makeCustomArt） */
 async function requestItemIllustration(itemName) {
-  const auth = classroomSessionAuth();
-  if (!auth || auth.role !== 'student') return null;
+  const auth = classroomAiAuth();
+  if (!auth) return null;
   try {
     const { ok, status, data } = await classroomFetchJson('/api/ai/item-illustration', {
       method: 'POST',
@@ -266,8 +273,8 @@ async function requestItemIllustration(itemName) {
 
 /** 呼叫 AI 七言；失敗時回傳 null（呼叫端用 genPoemLines） */
 async function requestQuatrainLines() {
-  const auth = classroomSessionAuth();
-  if (!auth || auth.role !== 'student') return null;
+  const auth = classroomAiAuth();
+  if (!auth) return null;
   const item = chosenItem();
   const message = (state.cardOriginal || ($('#cardText') && $('#cardText').value) || '').trim();
   const itemName = item && item.name ? item.name : (state.itemCustomName || '');
@@ -338,8 +345,13 @@ $all('[data-tab]').forEach(b => b.addEventListener('click', () => {
   }
   function pauseBgm() { aud.pause(); aud._wantPlay = false; setUI(false); }
 
-  /* 進入第 7 關（索引 6＝贈言創作）才播放；離開即暫停 */
+  /* 進入第 7 關（索引 6＝贈言創作）才播放；離開即暫停（同步課堂學生裝置不播） */
   window.handleBgm = function (panelIndex) {
+    if (window.__CLASSROOM_ROLE__ === 'student') {
+      aud._wantPlay = false;
+      pauseBgm();
+      return;
+    }
     if (panelIndex === 6) {
       aud._wantPlay = true;
       playBgm();
@@ -362,6 +374,7 @@ $all('[data-tab]').forEach(b => b.addEventListener('click', () => {
   /* 首次互動後，若仍在贈言關且之前想播而被瀏覽器擋下，補一次播放 */
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
     document.addEventListener(ev, function once() {
+      if (window.__CLASSROOM_ROLE__ === 'student') return;
       if (aud._wantPlay && aud.paused && state && state.panel === 6) playBgm();
     }, { once: true })
   );
@@ -1583,7 +1596,8 @@ function renderImgSteps() {
   imgStepOn($('#imgStep3Pill'), s === 3, s > 3);
   imgStepOn($('#imgStep4Pill'), s === 4, s > 4);
 }
-function showImgStage(s) {
+function showImgStage(s, opts) {
+  opts = opts || {};
   state.imgStep = s;
   const stages = { 1: $('#imgTeachStage'), 2: $('#imgMoodStage'), 3: $('#imgCupStage'), 4: $('#imgStructStage') };
   Object.keys(stages).forEach(k => {
@@ -1591,7 +1605,15 @@ function showImgStage(s) {
     if (el) el.classList.toggle('hidden', Number(k) !== s);
   });
   renderImgSteps();
+  if (!opts.fromSync && window.__CLASSROOM_ROLE__ === 'teacher' && window.__classroomBridge && typeof window.__classroomBridge.onImgStepChange === 'function') {
+    window.__classroomBridge.onImgStepChange(s);
+  }
 }
+window.__classroomApplyImgStep = function (step) {
+  const s = Number(step);
+  if (!Number.isFinite(s) || s < 1 || s > 4) return;
+  showImgStage(s, { fromSync: true });
+};
 if ($('#btnGoGame')) $('#btnGoGame').addEventListener('click', () => {
   showImgStage(2);
   toast('第二步 · 景與情：看景，猜心情');
@@ -1633,13 +1655,17 @@ function renderGiftSteps() {
   imgStepOn($('#giftStep3Pill'), s === 3, s > 3);
   imgStepOn($('#giftStep4Pill'), s === 4, s > 4);
 }
+function giftItemReadyForNext() {
+  if (state.itemChosen) return true;
+  return state.itemPick === 'custom' && !!state.itemCustomName && !!state.customArt;
+}
 function syncGiftStepNav() {
   if (giftFormLocked()) return;
   const raw = ($('#cardText') && $('#cardText').value || '').trim();
   const n1 = $('#btnGiftStepNext1');
   if (n1) n1.disabled = !raw;
   const n2 = $('#btnGiftStepNext2');
-  if (n2) n2.disabled = !state.itemChosen;
+  if (n2) n2.disabled = !giftItemReadyForNext();
 }
 function showGiftStep(s) {
   state.giftStep = Math.max(1, Math.min(4, s));
@@ -1659,7 +1685,13 @@ function giftValidateStep(step) {
     return true;
   }
   if (step === 2) {
-    if (!state.itemChosen) { toast('請先選定一件代表信物'); return false; }
+    if (!giftItemReadyForNext()) {
+      toast('請先選定一件代表信物（或按「用這個物品」完成自訂）');
+      return false;
+    }
+    if (!state.itemChosen && giftItemReadyForNext()) {
+      state.itemChosen = state.itemPick === 'custom' ? 'custom' : state.itemPick;
+    }
     return true;
   }
   return true;
@@ -2438,7 +2470,7 @@ async function makePoem() {
   }
   if (!lines) {
     lines = genPoemLines();
-    if (classroomSessionAuth() && classroomSessionAuth().role === 'student') {
+    if (classroomAiAuth()) {
       toast('已改用課堂模板詩（網路或 AI 暫不可用）');
     }
   }
@@ -2504,31 +2536,47 @@ function renderPoem() {
   state.poem.forEach((l, i) => updatePoemCount(box, i, l));
 }
 
-function polishText(t) {
+function polishTextLocal(t) {
   let s = t.trim().replace(/[。！!？?]$/, '');
-  if (!s) return '';
+  if (!s) return { out: '', tips: [] };
   const tips = [];
   let out = s;
   if (!/願|祝|珍重|安好|平安/.test(out)) { out = '願你 ' + out.replace(/^願你 /, ''); tips.push('加上「願你」起句，祝福更明朗'); }
-  if (!/。(2)?/.test(out) && out.length < 40) { out = out + '，前路珍重，後會有期。'; tips.push('補上收束語，語氣更完整'); }
+  if (!/。/.test(out) && out.length < 40) { out = out + '，前路珍重，後會有期。'; tips.push('補上收束語，語氣更完整'); }
   if (out.length > 34) { out = out.slice(0, 34) + '……'; tips.push('略作精簡，凸顯重點'); }
   out = out.replace(/^願你願你/, '願你');
   if (!out.endsWith('。')) out += '。';
   return { out, tips };
 }
-$('#cardText').addEventListener('input', () => { state.cardOriginal = $('#cardText').value; });
-$('#btnPolish').addEventListener('click', () => {
-  const raw = $('#cardText').value;
-  if (!raw.trim()) { toast('請先寫下你的贈言，再讓 AI 潤色'); $('#cardText').focus(); return; }
-  const r = polishText(raw);
+async function requestPolish(text) {
+  try {
+    const { ok, data } = await classroomFetchJson('/api/polish', {
+      method: 'POST',
+      body: { text },
+    });
+    if (ok && data && typeof data.out === 'string') return data;
+  } catch (_) { /* fall through */ }
+  return polishTextLocal(text);
+}
+function renderPolishResult(r) {
   $('#polishBox').classList.remove('hidden');
   $('#polishBox').innerHTML =
     '<p class="font-bold text-[#b3402f]">✦ AI 潤色建議</p>' +
-    '<p class="mt-2">潤色後：<span class="display text-[23px]">' + r.out + '</span></p>' +
-    '<ul class="mt-2.5 space-y-1.5 text-[21px] text-[#6d6152]">' + r.tips.map(x => '<li>· ' + x + '</li>').join('') + '</ul>' +
+    '<p class="mt-2">潤色後：<span class="display text-[23px]">' + esc(r.out) + '</span></p>' +
+    '<ul class="mt-2.5 space-y-1.5 text-[21px] text-[#6d6152]">' + (r.tips || []).map(x => '<li>· ' + esc(x) + '</li>').join('') + '</ul>' +
     '<p class="mt-2 text-[18px] text-[#8a7a62]">建議保留你自己最想說的那一句，AI 只作修飾，情感仍要是你的。</p>';
+}
+$('#cardText').addEventListener('input', () => { state.cardOriginal = $('#cardText').value; });
+$('#btnPolish').addEventListener('click', async () => {
+  const raw = $('#cardText').value;
+  if (!raw.trim()) { toast('請先寫下你的贈言，再讓 AI 潤色'); $('#cardText').focus(); return; }
+  toast('正在潤色贈言…');
+  const r = await requestPolish(raw);
+  renderPolishResult(r);
   $('#cardText').value = r.out;
+  state.cardOriginal = r.out;
   addScore(1, 'AI 潤色完成 +1 ★');
+  toast(r.provider === 'openrouter' ? 'AI 已潤色，請確認仍是你的心意' : '已用課堂規則潤色，可再微調');
 });
 function buildCardHtml(compact) {
   const to = $('#cardTo').value.trim() || '珍重的朋友';
@@ -2669,7 +2717,9 @@ $('#btnItemCustom').addEventListener('click', async () => {
   state.artUrl = art;
   state.itemChosen = 'custom';
   state.itemPick = 'custom';
-  renderItems(); renderItemInfo();
+  renderItems();
+  renderItemInfo();
+  syncGiftStepNav();
   addScore(1, '自訂信物 +1 ★');
   toast('已用「' + v + '」生成古風水彩插圖');
 });

@@ -1,7 +1,15 @@
 import { Router } from 'express';
-import { requireClassroomAuth, requireStudent } from '../middleware/sessionAuth.js';
-import { cloudflareProxyEnabled, openRouterQuatrainEnabled } from '../services/config.js';
+import {
+  requireClassroomAuth,
+  requireStudentOrLocalOpenRouterAi,
+} from '../middleware/sessionAuth.js';
+import {
+  cloudflareProxyEnabled,
+  openRouterIllustrationEnabled,
+  openRouterQuatrainEnabled,
+} from '../services/config.js';
 import { proxyToWorker } from '../services/cloudflareProxy.js';
+import { generateIllustrationViaOpenRouter } from '../services/illustrationService.js';
 import { generateQuatrainViaOpenRouter } from '../services/quatrainService.js';
 import {
   bumpLocalGeneration,
@@ -13,11 +21,25 @@ const router = Router();
 
 router.use(requireClassroomAuth);
 
+function localQuotaForAi(req, kind) {
+  const { session, student } = req.classroom;
+  if (req.classroom.aiTeacherPreview || !student) {
+    return { ok: true, remaining: 99, limit: 99, used: 0 };
+  }
+  return checkLocalQuota(session.id, student.displayId, kind);
+}
+
+function bumpLocalQuotaForAi(req, kind) {
+  const { session, student } = req.classroom;
+  if (req.classroom.aiTeacherPreview || !student) return;
+  bumpLocalGeneration(session.id, student.displayId, kind);
+}
+
 /**
  * When Cloudflare is off or Worker fails, clients use makeCustomArt / genPoemLines.
  * Local mode still tracks quotas so UAT of 429 works without a Worker.
  */
-router.post('/item-illustration', requireStudent, async (req, res) => {
+router.post('/item-illustration', requireStudentOrLocalOpenRouterAi, async (req, res) => {
   const { session, student } = req.classroom;
   const itemName = String(req.body?.itemName || '').trim();
   const style = String(req.body?.style || 'guofeng_watercolor_picturebook');
@@ -32,16 +54,38 @@ router.post('/item-illustration', requireStudent, async (req, res) => {
   }
 
   if (!cloudflareProxyEnabled()) {
-    const quota = checkLocalQuota(session.id, student.displayId, 'illustration');
+    const quota = localQuotaForAi(req, 'illustration');
     if (!quota.ok) {
       res.status(429).json({ error: 'quota_exceeded', kind: 'illustration', ...quota, fallback: true });
       return;
     }
-    bumpLocalGeneration(session.id, student.displayId, 'illustration');
+
+    if (openRouterIllustrationEnabled()) {
+      try {
+        const imageUrl = await generateIllustrationViaOpenRouter({ itemName, style });
+        bumpLocalQuotaForAi(req, 'illustration');
+        res.json({
+          imageUrl,
+          remaining: quota.remaining - 1,
+          style,
+          provider: 'openrouter',
+        });
+      } catch (err) {
+        console.error('openrouter illustration failed', err);
+        res.status(502).json({
+          error: 'ai_failed',
+          fallback: true,
+          message: String(err?.message || err),
+        });
+      }
+      return;
+    }
+
+    bumpLocalQuotaForAi(req, 'illustration');
     res.status(503).json({
       error: 'ai_fallback',
       fallback: true,
-      reason: 'USE_CLOUDFLARE_AI=0',
+      reason: 'no_ai_provider',
       remaining: quota.remaining - 1,
       style,
     });
@@ -66,7 +110,7 @@ router.post('/item-illustration', requireStudent, async (req, res) => {
   res.status(result.status).json(result.data);
 });
 
-router.post('/quatrain', requireStudent, async (req, res) => {
+router.post('/quatrain', requireStudentOrLocalOpenRouterAi, async (req, res) => {
   const { session, student } = req.classroom;
   const message = String(req.body?.message || '').trim();
   const itemName = String(req.body?.itemName || '').trim();
@@ -82,7 +126,7 @@ router.post('/quatrain', requireStudent, async (req, res) => {
   }
 
   if (!cloudflareProxyEnabled()) {
-    const quota = checkLocalQuota(session.id, student.displayId, 'quatrain');
+    const quota = localQuotaForAi(req, 'quatrain');
     if (!quota.ok) {
       res.status(429).json({ error: 'quota_exceeded', kind: 'quatrain', ...quota, fallback: true });
       return;
@@ -96,7 +140,7 @@ router.post('/quatrain', requireStudent, async (req, res) => {
           toName,
           reference: req.body?.reference || '送元二使安西',
         });
-        bumpLocalGeneration(session.id, student.displayId, 'quatrain');
+        bumpLocalQuotaForAi(req, 'quatrain');
         res.json({
           ...poem,
           remaining: quota.remaining - 1,
@@ -114,7 +158,7 @@ router.post('/quatrain', requireStudent, async (req, res) => {
       return;
     }
 
-    bumpLocalGeneration(session.id, student.displayId, 'quatrain');
+    bumpLocalQuotaForAi(req, 'quatrain');
     res.status(503).json({
       error: 'ai_fallback',
       fallback: true,

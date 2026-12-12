@@ -48,7 +48,7 @@ export function Panel6() {
         <div className="grid lg:grid-cols-5 gap-6">
           <div className="lg:col-span-3 card p-5 md:p-6" data-student-interaction="gift_card">
             <p className="text-[21px] text-[#6d6152]">
-              創設任務：如果元二有手機，王維會發一條甚麼訊息給他？請跟著下面四步，完成你的離別贈言卡。
+              創設任務：現在，換你把心底的話寫給你珍重的人。
             </p>
             <p className="text-[18px] text-[#8a7a62] mt-2" id="giftStepTip">
               第一步：寫下送給誰、署名，以及一至兩句贈言。
