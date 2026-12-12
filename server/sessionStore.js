@@ -8,10 +8,10 @@ const studentTokens = new Map();
 
 function defaultInteractionGates() {
   return {
-    ask: false,
-    quiz: false,
-    match: false,
-    gift_card: false,
+    ask: true,
+    quiz: true,
+    match: true,
+    gift_card: true,
   };
 }
 

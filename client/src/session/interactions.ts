@@ -13,5 +13,5 @@ export const INTERACTION_DEFS: {
 ];
 
 export function defaultInteractionGates(): InteractionGates {
-  return { ask: false, quiz: false, match: false, gift_card: false };
+  return { ask: true, quiz: true, match: true, gift_card: true };
 }
