@@ -2170,7 +2170,7 @@ function renderItemInfo() {
         state.giftMatchNote || '已從六種課堂信物插圖中隨機配對一張，會印在贈言卡上並作底紋。',
       ],
     };
-  } else {
+  } else if (state.itemChosen) {
     const raw = ITEMS.find(x => x.k === state.itemChosen) || null;
     it = raw
       ? {
