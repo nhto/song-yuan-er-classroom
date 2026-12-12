@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ClassroomApp } from '../classroom/ClassroomApp';
 import {
+  applyAskReleased,
   applyInteractionGates,
   applySyncedPanel,
   installClassroomBridge,
+  syncTeacherReleaseAskButton,
   teardownClassroomBridge,
 } from '../session/classroomBridge';
 import type { ClassroomRole, InteractionType, SessionState, SubmitPayload } from '../session/types';
@@ -28,8 +30,11 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
   const onState = useCallback((state: SessionState) => {
     setSessionState(state);
     applySyncedPanel(state.panel);
+    applyAskReleased(!!state.askReleased);
     if (role === 'student') {
       applyInteractionGates(state.interactionGates);
+    } else if (role === 'teacher') {
+      syncTeacherReleaseAskButton();
     }
   }, [role]);
 
@@ -96,7 +101,9 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
       role,
       displayId,
       interactionGates: sessionState?.interactionGates,
+      askReleased: sessionState?.askReleased,
       onTeacherPanelChange: role === 'teacher' ? handleTeacherPanelChange : undefined,
+      onTeacherReleaseAsk: role === 'teacher' ? handleTeacherReleaseAsk : undefined,
       onSubmitResponse: role === 'student' ? handleSubmitResponse : undefined,
       onScoreDelta: role === 'student' ? handleScoreDelta : undefined,
       onGiftRevoked: role === 'student' ? handleGiftRevoked : undefined,
@@ -107,11 +114,24 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     role,
     displayId,
     sessionState?.interactionGates,
+    sessionState?.askReleased,
     handleTeacherPanelChange,
+    handleTeacherReleaseAsk,
     handleSubmitResponse,
     handleScoreDelta,
     handleGiftRevoked,
   ]);
+
+  const handleTeacherReleaseAsk = useCallback(() => {
+    patchState({
+      askReleased: true,
+      interactionGates: {
+        ...defaultInteractionGates(),
+        ...sessionState?.interactionGates,
+        ask: true,
+      },
+    });
+  }, [patchState, sessionState?.interactionGates]);
 
   const handleToggleGate = useCallback(
     (type: InteractionType, open: boolean) => {

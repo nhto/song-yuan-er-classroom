@@ -8,6 +8,8 @@ export type SessionState = {
   panel: number;
   visited: number[];
   interactionGates: InteractionGates;
+  /** Teacher pressed「開放學生作答」on panel 1 */
+  askReleased?: boolean;
 };
 
 export type StudentResponse = {

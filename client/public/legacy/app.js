@@ -131,10 +131,17 @@ window.__classroomGoPanel = goPanel;
 
 function classroomRequireGate(type, msg) {
   if (window.__CLASSROOM_ROLE__ !== 'student') return true;
-  const g = window.__classroomBridge && window.__classroomBridge.interactionGates;
-  if (g && g[type]) return true;
-  toast(msg || '老師尚未開放這個互動，請稍候');
-  return false;
+  const bridge = window.__classroomBridge;
+  const g = bridge && bridge.interactionGates;
+  if (!g || !g[type]) {
+    toast(msg || '老師尚未開放這個互動，請稍候');
+    return false;
+  }
+  if (type === 'ask' && (!bridge || !bridge.askReleased)) {
+    toast(msg || '請等老師在大屏介紹後按下「開放學生作答」');
+    return false;
+  }
+  return true;
 }
 function classroomEmitResponse(type, payload, panel) {
   const bridge = window.__classroomBridge;
@@ -548,135 +555,23 @@ $('#btnAvatarStory').addEventListener('click', async () => {
   }
 });
 
-let studentAskAudioHeard = false;
-let studentAskIntroPlaying = false;
-
-function studentAskCard() {
-  return document.querySelector('[data-student-interaction="ask"]');
+const btnTeacherReleaseAsk = $('#btnTeacherReleaseAsk');
+if (btnTeacherReleaseAsk) {
+  btnTeacherReleaseAsk.addEventListener('click', () => {
+    if (window.__CLASSROOM_ROLE__ !== 'teacher') return;
+    const bridge = window.__classroomBridge;
+    if (!bridge || typeof bridge.onReleaseAsk !== 'function') return;
+    if (bridge.askReleased) {
+      toast('已開放學生作答');
+      return;
+    }
+    bridge.onReleaseAsk();
+    toast('已開放學生作答，學生 iPad 可填寫並提交');
+  });
 }
-
-function studentAskUnlocked() {
-  if (window.__CLASSROOM_ROLE__ !== 'student') return true;
-  const card = studentAskCard();
-  return !!(card && card.classList.contains('student-ask-unlocked'));
-}
-
-function syncStudentAskControls() {
-  const isStudent = window.__CLASSROOM_ROLE__ === 'student';
-  const btnAsk = $('#btnAsk');
-  const input = $('#askInput');
-  const unlock = $('#btnStudentUnlockAsk');
-  const listen = $('#btnStudentListenAsk');
-  if (!isStudent) {
-    if (btnAsk) btnAsk.disabled = false;
-    if (input) input.disabled = false;
-    return;
-  }
-  const unlocked = studentAskUnlocked();
-  if (btnAsk) btnAsk.disabled = !unlocked;
-  if (input) input.disabled = !unlocked;
-  if (unlock) unlock.disabled = !studentAskAudioHeard || unlocked;
-  if (listen) listen.disabled = studentAskIntroPlaying;
-}
-
-window.classroomResetStudentAskUnlock = function () {
-  studentAskAudioHeard = false;
-  studentAskIntroPlaying = false;
-  const card = studentAskCard();
-  if (card) card.classList.remove('student-ask-unlocked');
-  syncStudentAskControls();
-};
-
-async function studentPlayAskIntroAudio() {
-  if (window.__CLASSROOM_ROLE__ !== 'student') return;
-  if (!classroomRequireGate('ask', '老師尚未開放想一想')) return;
-  if (studentAskIntroPlaying) {
-    toast('音訊播放中，請稍候……');
-    return;
-  }
-  const v1 = $('#avatarVideo');
-  const v2 = $('#avatarVideo2');
-  if (!v1 || !v2) {
-    toast('找不到音訊，請看老師大屏');
-    return;
-  }
-  studentAskIntroPlaying = true;
-  syncStudentAskControls();
-  try {
-    avatarStopVideos();
-    v1.currentTime = 0;
-    v2.currentTime = 0;
-    avatarShowSegment(1);
-    await v1.play();
-    await new Promise((resolve, reject) => {
-      const onEnd = () => {
-        v1.removeEventListener('ended', onEnd);
-        v1.removeEventListener('error', onErr);
-        resolve();
-      };
-      const onErr = () => {
-        v1.removeEventListener('ended', onEnd);
-        v1.removeEventListener('error', onErr);
-        reject(new Error('play_failed'));
-      };
-      v1.addEventListener('ended', onEnd);
-      v1.addEventListener('error', onErr);
-    });
-    avatarShowSegment(2);
-    await v2.play();
-    await new Promise((resolve, reject) => {
-      const onEnd = () => {
-        v2.removeEventListener('ended', onEnd);
-        v2.removeEventListener('error', onErr);
-        resolve();
-      };
-      const onErr = () => {
-        v2.removeEventListener('ended', onEnd);
-        v2.removeEventListener('error', onErr);
-        reject(new Error('play_failed'));
-      };
-      v2.addEventListener('ended', onEnd);
-      v2.addEventListener('error', onErr);
-    });
-    studentAskAudioHeard = true;
-    toast('音訊播放完畢，請按「我聽完了，可以回答」');
-  } catch (_) {
-    toast('無法播放音訊，請調高音量或請老師重播大屏');
-  } finally {
-    studentAskIntroPlaying = false;
-    avatarStopVideos();
-    syncStudentAskControls();
-  }
-}
-
-function studentUnlockAskSubmit() {
-  if (window.__CLASSROOM_ROLE__ !== 'student') return;
-  if (!classroomRequireGate('ask', '老師尚未開放想一想')) return;
-  if (!studentAskAudioHeard) {
-    toast('請先按「聆聽王維提問」播放音訊');
-    return;
-  }
-  const card = studentAskCard();
-  if (card) card.classList.add('student-ask-unlocked');
-  syncStudentAskControls();
-  const input = $('#askInput');
-  if (input) input.focus();
-  toast('可以填寫心情並投上大屏了');
-}
-
-const btnStudentListenAsk = $('#btnStudentListenAsk');
-const btnStudentUnlockAsk = $('#btnStudentUnlockAsk');
-if (btnStudentListenAsk) btnStudentListenAsk.addEventListener('click', () => { void studentPlayAskIntroAudio(); });
-if (btnStudentUnlockAsk) btnStudentUnlockAsk.addEventListener('click', studentUnlockAskSubmit);
-window.syncStudentAskControls = syncStudentAskControls;
-syncStudentAskControls();
 
 $('#btnAsk').addEventListener('click', () => {
   if (!classroomRequireGate('ask')) return;
-  if (!studentAskUnlocked()) {
-    toast('請先聆聽音訊，再按「我聽完了，可以回答」');
-    return;
-  }
   const el = $('#askInput');
   const v = el.value.trim();
   if (!v) { toast('請先寫下你當時的心情或經歷'); el.focus(); return; }

@@ -73,28 +73,8 @@ export function Panel0() {
               <p className="text-[19px] text-[#8a7a62] mt-1">
                 請用一個情緒詞形容你當時的心情，例如：不捨、難過、牽掛、祝福。
               </p>
-              <div
-                className="mt-4 flex flex-col sm:flex-row flex-wrap gap-2.5"
-                data-student-only="ask-primer"
-              >
-                <button
-                  id="btnStudentListenAsk"
-                  type="button"
-                  className="btn btn-ghost px-5 py-2.5 text-[20px]"
-                >
-                  ▶ 聆聽王維提問（音訊）
-                </button>
-                <button
-                  id="btnStudentUnlockAsk"
-                  type="button"
-                  className="btn btn-primary px-5 py-2.5 text-[20px]"
-                  disabled
-                >
-                  我聽完了，可以回答
-                </button>
-              </div>
-              <p className="mt-2 text-[16px] text-[#8a7a62] hidden" data-student-only="ask-primer-hint">
-                請先播放音訊，再按「我聽完了，可以回答」，才能填寫並投上大屏。
+              <p className="mt-2 text-[16px] text-[#8a7a62] student-ask-screen-hint">
+                請先聽老師大屏上的王維提問；老師按下「開放學生作答」後，才可填寫並投上大屏。
               </p>
               <div className="mt-3 flex flex-col sm:flex-row gap-2.5">
                 <input
@@ -109,6 +89,18 @@ export function Panel0() {
                 </button>
               </div>
               <p className="mt-2 text-[16px] text-[#8a7a62]">提交後會即時出現在頁尾的「班級共享牆」。</p>
+              <div className="mt-4" data-teacher-only="release-ask">
+                <button
+                  id="btnTeacherReleaseAsk"
+                  type="button"
+                  className="btn btn-primary px-6 py-2.5 text-[20px]"
+                >
+                  開放學生作答
+                </button>
+                <p className="mt-2 text-[16px] text-[#8a7a62]">
+                  大屏介紹與提問結束後按下，學生 iPad 才能填寫並投上大屏。
+                </p>
+              </div>
             </div>
           </div>
         </div>

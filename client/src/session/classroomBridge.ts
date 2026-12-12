@@ -9,6 +9,8 @@ export type ClassroomBridgeOptions = {
   onScoreDelta?: (delta: number) => void;
   onGiftRevoked?: (displayIds: string[]) => void;
   interactionGates?: InteractionGates;
+  askReleased?: boolean;
+  onTeacherReleaseAsk?: () => void;
 };
 
 declare global {
@@ -18,7 +20,9 @@ declare global {
     __classroomGoPanel?: (i: number, opts?: { fromSync?: boolean }) => void;
     __classroomBridge?: {
       interactionGates: InteractionGates;
+      askReleased?: boolean;
       onPanelChange?: (panel: number) => void;
+      onReleaseAsk?: () => void;
       onSubmitResponse?: (body: SubmitPayload) => void;
       onScoreDelta?: (delta: number) => void;
     };
@@ -35,7 +39,9 @@ export function installClassroomBridge(options: ClassroomBridgeOptions) {
   if (options.displayId) window.__CLASSROOM_DISPLAY_ID__ = options.displayId;
   window.__classroomBridge = {
     interactionGates: { ...gates },
+    askReleased: !!options.askReleased,
     onPanelChange: options.role === 'teacher' ? options.onTeacherPanelChange : undefined,
+    onReleaseAsk: options.role === 'teacher' ? options.onTeacherReleaseAsk : undefined,
     onSubmitResponse: options.role === 'student' ? options.onSubmitResponse : undefined,
     onScoreDelta: options.role === 'student' ? options.onScoreDelta : undefined,
   };
@@ -49,17 +55,30 @@ export function installClassroomBridge(options: ClassroomBridgeOptions) {
 
   if (options.role === 'student') {
     document.body.classList.add('student-session');
-    const resetAsk = (window as unknown as { classroomResetStudentAskUnlock?: () => void })
-      .classroomResetStudentAskUnlock;
-    if (typeof resetAsk === 'function') resetAsk();
   } else {
     document.body.classList.remove('student-session');
-    const syncAsk = (window as unknown as { syncStudentAskControls?: () => void }).syncStudentAskControls;
-    if (typeof syncAsk === 'function') syncAsk();
   }
   applyInteractionGates(gates);
-  const syncAsk = (window as unknown as { syncStudentAskControls?: () => void }).syncStudentAskControls;
-  if (typeof syncAsk === 'function') syncAsk();
+  applyAskReleased(!!options.askReleased);
+  syncTeacherReleaseAskButton();
+}
+
+export function applyAskReleased(released: boolean) {
+  if (window.__classroomBridge) {
+    window.__classroomBridge.askReleased = released;
+  }
+  const mount = document.getElementById('classroom-mount');
+  if (!mount || window.__CLASSROOM_ROLE__ !== 'student') return;
+  mount.classList.toggle('student-ask-released', released);
+}
+
+export function syncTeacherReleaseAskButton() {
+  const btn = document.getElementById('btnTeacherReleaseAsk');
+  if (!btn) return;
+  if (window.__CLASSROOM_ROLE__ !== 'teacher') return;
+  const released = !!window.__classroomBridge?.askReleased;
+  btn.toggleAttribute('disabled', released);
+  btn.textContent = released ? '已開放學生作答' : '開放學生作答';
 }
 
 export function applyInteractionGates(gates: InteractionGates) {
@@ -83,6 +102,7 @@ export function teardownClassroomBridge() {
   document.body.classList.remove('student-session');
   const mount = document.getElementById('classroom-mount');
   if (mount) {
+    mount.classList.remove('student-ask-released');
     for (const el of mount.classList) {
       if (el.startsWith(GATE_CLASS_PREFIX)) mount.classList.remove(el);
     }

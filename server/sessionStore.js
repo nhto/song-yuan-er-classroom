@@ -20,6 +20,7 @@ function defaultState() {
     panel: 0,
     visited: [0],
     interactionGates: defaultInteractionGates(),
+    askReleased: false,
   };
 }
 
@@ -127,6 +128,9 @@ export function patchSessionState(session, patch) {
     }
     session.state.interactionGates = gates;
   }
+  if (typeof patch.askReleased === 'boolean') {
+    session.state.askReleased = patch.askReleased;
+  }
   return session.state;
 }
 
@@ -138,6 +142,7 @@ export function serializeState(state) {
       ...defaultInteractionGates(),
       ...(state.interactionGates || {}),
     },
+    askReleased: !!state.askReleased,
   };
 }
 
@@ -152,6 +157,7 @@ export function addStudentResponse(session, student, body) {
       : session.state.panel;
   const gates = session.state.interactionGates || defaultInteractionGates();
   if (!gates[type]) return { error: 'interaction_closed' };
+  if (type === 'ask' && !session.state.askReleased) return { error: 'ask_not_released' };
 
   const payload = body.payload && typeof body.payload === 'object' ? body.payload : {};
 

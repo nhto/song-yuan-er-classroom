@@ -133,35 +133,30 @@ body.student-session #btnReset {
   display: none !important;
 }
 
-/* 關卡一：數字人由老師在大屏操作，學生 iPad 不顯示 */
-body.student-session [data-teacher-only='avatar-intro'] {
+/* 老師專用區塊（數字人、開放作答等） */
+body.student-session [data-teacher-only] {
   display: none !important;
 }
 
-[data-student-only] {
-  display: none !important;
-}
-
-body.student-session [data-student-only='ask-primer'],
-body.student-session [data-student-only='ask-primer-hint'] {
-  display: flex !important;
-}
-
-body.student-session [data-student-only='ask-primer-hint'] {
-  display: block !important;
-}
-
-/* 學生：老師開放想一想後，仍須聽音訊並確認才可提交 */
-body.student-session #classroom-mount.student-gate-ask [data-student-interaction='ask']:not(.student-ask-unlocked) #btnAsk,
-body.student-session #classroom-mount.student-gate-ask [data-student-interaction='ask']:not(.student-ask-unlocked) #askInput {
+/* 學生：老師按下「開放學生作答」前不可提交想一想 */
+body.student-session #classroom-mount:not(.student-ask-released) [data-student-interaction='ask'] #btnAsk,
+body.student-session #classroom-mount:not(.student-ask-released) [data-student-interaction='ask'] #askInput {
   pointer-events: none !important;
   opacity: 0.45 !important;
 }
 
-body.student-session #classroom-mount.student-gate-ask [data-student-interaction='ask'].student-ask-unlocked #btnAsk,
-body.student-session #classroom-mount.student-gate-ask [data-student-interaction='ask'].student-ask-unlocked #askInput {
+body.student-session #classroom-mount.student-gate-ask.student-ask-released [data-student-interaction='ask'] #btnAsk,
+body.student-session #classroom-mount.student-gate-ask.student-ask-released [data-student-interaction='ask'] #askInput {
   pointer-events: auto !important;
   opacity: 1 !important;
+}
+
+.student-ask-screen-hint {
+  display: none;
+}
+
+body.student-session .student-ask-screen-hint {
+  display: block;
 }
 
 /* P1：學生僅在老師開放對應互動時可操作標記區 */

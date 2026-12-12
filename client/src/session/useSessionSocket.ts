@@ -60,6 +60,8 @@ export function useSessionSocket({ role, token, onState, enabled = true }: UseSe
       const msg =
         code === 'interaction_closed'
           ? '老師已截止此互動'
+          : code === 'ask_not_released'
+            ? '請等老師按下「開放學生作答」'
           : code === 'already_submitted'
             ? '你已提交過贈言卡'
             : '提交失敗，請稍後再試';
