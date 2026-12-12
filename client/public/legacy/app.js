@@ -324,7 +324,7 @@ async function confirmStudentGiftItem(itemName) {
   if (!resolved) return { ok: false };
   setGiftIllustrationLoading(true, {
     title: '正在配對課堂古風插圖…',
-    sub: '從插圖庫中挑選與你輸入最接近的一張',
+    sub: '載入課堂預設插圖',
   });
   state.itemCustomName = resolved.userLabel;
   state.itemDisplayName = resolved.displayName;
@@ -1743,7 +1743,7 @@ if ($('#btnGoNext')) $('#btnGoNext').addEventListener('click', () => {
 ============================================================ */
 const GIFT_STEP_TIPS = {
   1: '第一步：寫下送給誰、署名，以及一至兩句贈言。',
-  2: '第二步：輸入離別信物名稱，按「用這個物品」；系統會從課堂插圖庫配對最接近的一張。',
+  2: '第二步：輸入離別信物名稱，按「用這個物品」；命中六種課堂信物用對應插圖，其餘隨機配一張預設插圖。',
   3: '第三步：可請 AI 起草七言絕句，或直接下一步（生成時會自動起草）。',
   4: '第四步：生成預覽，滿意後貼上共享牆提交。',
 };
@@ -1869,11 +1869,27 @@ function cardDeco(item) {
   const d = (item.k && ITEM_DECO[item.k]) ? ITEM_DECO[item.k] : DECO_FALLBACK;
   return { art: item.img || state.customArt || '', accent: d.accent, tint: d.tint };
 }
+/* 離別贈言卡 · 六張課堂預設插圖（信物未命中清單時隨機選一張） */
+const GIFT_DEFAULT_ART = [
+  '/legacy/assets/gift-default-01.png',
+  '/legacy/assets/gift-default-02.png',
+  '/legacy/assets/gift-default-03.png',
+  '/legacy/assets/gift-default-04.png',
+  '/legacy/assets/gift-default-05.png',
+  '/legacy/assets/gift-default-06.png',
+];
+function pickRandomDefaultGiftArt() {
+  return pickOne(GIFT_DEFAULT_ART);
+}
+function giftItemArt(item) {
+  return (item && item.img) ? item.img : pickRandomDefaultGiftArt();
+}
+
 /* ---------- 離別信物 ---------- */
 const ITEMS = [
   {
     k: 'liu', name: '柳', era: '古代 · 折柳相贈',
-    img: 'https://gips3.baidu.com/it/u=67971035,1649113856&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024',
+    img: '/legacy/assets/gift-default-01.png',
     points: [
       '古人送別常在路邊折一枝柳相贈，祝對方一路平安。',
       '「柳」與「留」諧音，折柳就是「留」——想把遠行的人留下來。',
@@ -1882,7 +1898,7 @@ const ITEMS = [
   },
   {
     k: 'jiu', name: '酒', era: '古代 · 把酒餞行',
-    img: 'https://gips1.baidu.com/it/u=2761145764,3588974019&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024',
+    img: '/legacy/assets/gift-default-02.png',
     points: [
       '古人遠行前，親友會設酒餞行，斟滿一杯，說盡祝福。',
       '酒是送別詩裡最常見的信物，一杯酒就是一句「多保重」。',
@@ -1891,7 +1907,7 @@ const ITEMS = [
   },
   {
     k: 'ting', name: '長亭', era: '古代 · 十里一長亭',
-    img: 'https://gips3.baidu.com/it/u=1170901730,665817035&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024',
+    img: '/legacy/assets/gift-default-03.png',
     points: [
       '古代道路每隔十里設一座亭，供行人歇腳，也成了送別的地方。',
       '送到長亭，往往就要道別了，「長亭」於是成了離別的代稱。',
@@ -1900,7 +1916,7 @@ const ITEMS = [
   },
   {
     k: 'ticket', name: '車票 / 機票', era: '現代 · 一張票一段路',
-    img: 'https://gips0.baidu.com/it/u=2776602125,305610977&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024',
+    img: '/legacy/assets/gift-default-04.png',
     points: [
       '一張車票或機票，寫着你出發的時間，也寫着你離開的方向。',
       '古代有「陽關」這道關口，今天有月台與登機口，都是告別的地方。',
@@ -1909,7 +1925,7 @@ const ITEMS = [
   },
   {
     k: 'box', name: '行李箱', era: '現代 · 裝滿牽掛',
-    img: 'https://gips2.baidu.com/it/u=2610392133,411351065&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024',
+    img: '/legacy/assets/gift-default-05.png',
     points: [
       '行李箱合上的那一刻，就是真的要出發了。',
       '箱子裡裝的是衣物，也是家人和朋友一句句的囑咐。',
@@ -1918,7 +1934,7 @@ const ITEMS = [
   },
   {
     k: 'photo', name: '相片', era: '現代 · 留住時光',
-    img: 'https://gips1.baidu.com/it/u=1938276443,3138095499&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024',
+    img: '/legacy/assets/gift-default-06.png',
     points: [
       '相片把一起走過的日子留下來，想他的時候就翻一翻。',
       '古人有詩，把想念寫進句子；今人有相片，把想念留在畫面。',
@@ -2006,7 +2022,7 @@ function chosenItem() {
     k: it.k,
     name: label || it.name,
     era: it.era,
-    img: state.artUrl || makeCustomArt(it.name),
+    img: state.artUrl || giftItemArt(it),
   };
 }
 
@@ -2052,11 +2068,11 @@ function renderItemInfo() {
     }
     it = {
       name: state.itemDisplayName || state.itemCustomName || '信物',
-      era: '自訂 · 課堂插圖庫配對',
+      era: '自訂 · 預設插圖隨機配對',
       img: state.artUrl || state.customArt,
       points: [
         '這是你自己輸入的物品，它對你和收卡人有著特別的意義。',
-        state.giftMatchNote || '系統已從課堂古風插圖庫中挑選與你輸入最接近的一張，會印在贈言卡上並作底紋。',
+        state.giftMatchNote || '已從六張課堂預設插圖中隨機配對一張，會印在贈言卡上並作底紋。',
       ],
     };
   } else {
@@ -2068,7 +2084,7 @@ function renderItemInfo() {
           points: state.giftMatchNote
             ? [state.giftMatchNote].concat(raw.points.slice(0, 1))
             : raw.points,
-          img: state.artUrl || makeCustomArt(raw.name),
+          img: state.artUrl || giftItemArt(raw),
         }
       : null;
   }
@@ -2129,30 +2145,6 @@ function classifyItem(name) {
   return 'generic';
 }
 
-const ART_CLASS_TO_ITEM_KEY = {
-  willow: 'liu',
-  wine: 'jiu',
-  ting: 'ting',
-  ticket: 'ticket',
-  box: 'box',
-  photo: 'photo',
-};
-
-function scoreGiftItemMatch(input, item) {
-  const t = String(input || '').trim().toLowerCase();
-  if (!t) return 0;
-  let score = 0;
-  const names = [item.name].concat(item.name.split(/[\/／]/).map(s => s.trim()).filter(Boolean));
-  for (const n of names) {
-    const x = n.toLowerCase();
-    if (t === x) score = Math.max(score, 100);
-    else if (x.includes(t) || t.includes(x)) score = Math.max(score, 72);
-  }
-  const classKey = classifyItem(input);
-  if (ART_CLASS_TO_ITEM_KEY[classKey] === item.k) score = Math.max(score, 88);
-  return score;
-}
-
 /**
  * @param {string} raw
  * @returns {{ userLabel: string, displayName: string, itemKey: string, art: string, matched: string, note?: string, preset?: object } | null}
@@ -2163,7 +2155,7 @@ function resolveGiftItemFromInput(raw) {
 
   const exact = findPresetGiftItem(userLabel);
   if (exact) {
-    const art = makeCustomArt(exact.name);
+    const art = giftItemArt(exact);
     return {
       userLabel,
       displayName: exact.name,
@@ -2175,54 +2167,14 @@ function resolveGiftItemFromInput(raw) {
     };
   }
 
-  const classKey = classifyItem(userLabel);
-  const viaClass = ART_CLASS_TO_ITEM_KEY[classKey];
-  if (viaClass) {
-    const it = ITEMS.find(x => x.k === viaClass);
-    if (it) {
-      const art = makeCustomArt(it.name);
-      return {
-        userLabel,
-        displayName: userLabel,
-        itemKey: it.k,
-        art,
-        matched: 'category',
-        preset: it,
-        note: '依「' + userLabel + '」的意涵，配對課堂信物「' + it.name + '」的插圖。',
-      };
-    }
-  }
-
-  let best = null;
-  let bestScore = 0;
-  for (const it of ITEMS) {
-    const s = scoreGiftItemMatch(userLabel, it);
-    if (s > bestScore) {
-      bestScore = s;
-      best = it;
-    }
-  }
-  if (best && bestScore >= 45) {
-    const art = makeCustomArt(best.name);
-    return {
-      userLabel,
-      displayName: userLabel,
-      itemKey: best.k,
-      art,
-      matched: 'fuzzy',
-      preset: best,
-      note: '依「' + userLabel + '」配對最接近的課堂信物「' + best.name + '」插圖。',
-    };
-  }
-
-  const art = makeCustomArt(userLabel);
+  const art = pickRandomDefaultGiftArt();
   return {
     userLabel,
     displayName: userLabel,
     itemKey: 'custom',
     art,
-    matched: 'artlib',
-    note: '依「' + userLabel + '」從課堂古風插圖庫挑選最相近的圖案。',
+    matched: 'default',
+    note: '「' + userLabel + '」不在課堂信物清單內，已為你隨機配對一張預設古風插圖。',
   };
 }
 const ART_INK = '#3f3830';
