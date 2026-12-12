@@ -12,6 +12,7 @@ export type ClassroomBridgeOptions = {
   askReleased?: boolean;
   onTeacherReleaseAsk?: () => void;
   onTeacherImgStepChange?: (step: number) => void;
+  onTeacherQuizStageChange?: (quizStage: boolean) => void;
 };
 
 declare global {
@@ -25,6 +26,7 @@ declare global {
       onPanelChange?: (panel: number) => void;
       onReleaseAsk?: () => void;
       onImgStepChange?: (step: number) => void;
+      onQuizStageChange?: (quizStage: boolean) => void;
       onSubmitResponse?: (body: SubmitPayload) => void;
       onScoreDelta?: (delta: number) => void;
     };
@@ -45,6 +47,7 @@ export function installClassroomBridge(options: ClassroomBridgeOptions) {
     onPanelChange: options.role === 'teacher' ? options.onTeacherPanelChange : undefined,
     onReleaseAsk: options.role === 'teacher' ? options.onTeacherReleaseAsk : undefined,
     onImgStepChange: options.role === 'teacher' ? options.onTeacherImgStepChange : undefined,
+    onQuizStageChange: options.role === 'teacher' ? options.onTeacherQuizStageChange : undefined,
     onSubmitResponse: options.role === 'student' ? options.onSubmitResponse : undefined,
     onScoreDelta: options.role === 'student' ? options.onScoreDelta : undefined,
   };
@@ -74,6 +77,7 @@ export function installClassroomBridge(options: ClassroomBridgeOptions) {
   applyAskReleased(!!options.askReleased);
   syncTeacherReleaseAskButton();
   syncTeacherNextStepButton();
+  syncTeacherStartQuizButton();
 }
 
 export function applyAskReleased(released: boolean) {
@@ -120,6 +124,17 @@ export function applySyncedImgStep(step: number | undefined) {
   if (typeof step !== 'number') return;
   const fn = (window as unknown as { __classroomApplyImgStep?: (s: number) => void }).__classroomApplyImgStep;
   if (typeof fn === 'function') fn(step);
+}
+
+export function applySyncedQuizStage(quizStage: boolean | undefined) {
+  if (typeof quizStage !== 'boolean') return;
+  const fn = (window as unknown as { __classroomApplyQuizStage?: (on: boolean) => void }).__classroomApplyQuizStage;
+  if (typeof fn === 'function') fn(quizStage);
+}
+
+export function syncTeacherStartQuizButton() {
+  const fn = (window as unknown as { syncTeacherStartQuizButton?: () => void }).syncTeacherStartQuizButton;
+  if (typeof fn === 'function') fn();
 }
 
 export function teardownClassroomBridge() {

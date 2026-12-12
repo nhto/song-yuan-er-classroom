@@ -12,6 +12,8 @@ export type SessionState = {
   askReleased?: boolean;
   /** 品析詩情（關卡 6）子步驟 1–4，由老師操控 */
   imgStep?: number;
+  /** 字詞·詩句（關卡 4）第二步問答，老師按下「開始字詞問答」後全班同步 */
+  quizStage?: boolean;
 };
 
 export type StudentResponse = {

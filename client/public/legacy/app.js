@@ -134,6 +134,7 @@ function goPanel(i, opts) {
   }
   window.__classroomStatePanel = i;
   if (typeof syncTeacherNextStepButton === 'function') syncTeacherNextStepButton();
+  if (typeof syncTeacherStartQuizButton === 'function') syncTeacherStartQuizButton();
   if (opts.fromSync) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 window.__classroomGoPanel = goPanel;
@@ -1081,12 +1082,21 @@ function updateWordTally() {
   if (el) el.textContent = '已查看 ' + state.wordView.size + ' / ' + Object.keys(WORD_INFO).length + ' 個字詞';
 }
 /* 看完 11 個字詞解釋，才可進入問答界面 */
+function isSyncedStudentSession() {
+  return window.__CLASSROOM_ROLE__ === 'student' && document.body.classList.contains('classroom-synced');
+}
 function updateQuizLock() {
   const total = Object.keys(WORD_INFO).length;
   const viewed = state.wordView.size;
   const ready = viewed >= total;
   const btn = $('#btnGoQuiz');
-  if (btn) btn.disabled = !ready;
+  if (btn) {
+    const waitTeacher = isSyncedStudentSession();
+    btn.disabled = waitTeacher ? true : !ready;
+    btn.textContent = waitTeacher
+      ? '請等老師開始字詞問答'
+      : '看完全部字詞，進入字詞問答 →';
+  }
   const fill = $('#lockFill');
   if (fill) fill.style.width = Math.round(viewed / total * 100) + '%';
   const lt = $('#lockText');
@@ -1097,7 +1107,8 @@ function updateQuizLock() {
   }
 }
 /* 字詞解釋 ↔ 字詞問答：兩個獨立界面分步顯示 */
-function setStage(toQuiz) {
+function setStage(toQuiz, opts) {
+  opts = opts || {};
   state.quizStage = !!toQuiz;
   $('#wordStage').classList.toggle('hidden', state.quizStage);
   $('#quizStage').classList.toggle('hidden', !state.quizStage);
@@ -1111,12 +1122,52 @@ function setStage(toQuiz) {
     renderQuiz();
     renderQuizSummary();
   }
+  if (!opts.fromSync && window.__CLASSROOM_ROLE__ === 'teacher' && window.__classroomBridge && typeof window.__classroomBridge.onQuizStageChange === 'function') {
+    window.__classroomBridge.onQuizStageChange(!!toQuiz);
+  }
+  if (typeof syncTeacherStartQuizButton === 'function') syncTeacherStartQuizButton();
 }
-$('#btnGoQuiz').addEventListener('click', () => {
-  if (state.wordView.size < Object.keys(WORD_INFO).length) return;
+function classroomStartQuizStage() {
+  if (window.__CLASSROOM_ROLE__ === 'student' && isSyncedStudentSession()) {
+    toast('請等老師在大屏按下「開始字詞問答」');
+    return;
+  }
+  if (window.__CLASSROOM_ROLE__ !== 'teacher' && state.wordView.size < Object.keys(WORD_INFO).length) return;
   setStage(true);
+  if (window.__CLASSROOM_ROLE__ === 'teacher') toast('已開始字詞問答，學生畫面將同步進入問答');
+}
+window.__classroomApplyQuizStage = function (on) {
+  setStage(!!on, { fromSync: true });
+  if (on && window.__CLASSROOM_ROLE__ === 'student') toast('老師已開始字詞問答');
+};
+function syncTeacherStartQuizButton() {
+  const btn = $('#btnTeacherStartQuiz');
+  if (!btn || window.__CLASSROOM_ROLE__ !== 'teacher') return;
+  const onP3 = state.panel === 3;
+  const started = !!state.quizStage;
+  btn.toggleAttribute('disabled', !onP3 || started);
+  btn.textContent = started ? '已開始字詞問答' : '開始字詞問答（同步全班）';
+}
+window.syncTeacherStartQuizButton = syncTeacherStartQuizButton;
+$('#btnGoQuiz').addEventListener('click', () => classroomStartQuizStage());
+const btnTeacherStartQuiz = $('#btnTeacherStartQuiz');
+if (btnTeacherStartQuiz) {
+  btnTeacherStartQuiz.addEventListener('click', () => {
+    if (window.__CLASSROOM_ROLE__ !== 'teacher') return;
+    if (state.panel !== 3) {
+      toast('請先切到「字詞·詩句」關卡');
+      return;
+    }
+    classroomStartQuizStage();
+  });
+}
+$('#btnBackWords').addEventListener('click', () => {
+  if (window.__CLASSROOM_ROLE__ === 'student' && isSyncedStudentSession()) {
+    toast('請跟隨老師畫面');
+    return;
+  }
+  setStage(false);
 });
-$('#btnBackWords').addEventListener('click', () => setStage(false));
 function renderGateTabs() {
   const box = $('#gateTabs');
   const names = ['字詞理解'];
@@ -1749,7 +1800,7 @@ if ($('#btnGoNext')) $('#btnGoNext').addEventListener('click', () => {
 ============================================================ */
 const GIFT_STEP_TIPS = {
   1: '第一步：寫下送給誰、署名，以及一至兩句贈言。',
-  2: '第二步：輸入離別信物名稱，按「用這個物品」；命中課堂六種或一百件預製清單用對應插圖，其餘從六張預設插圖中隨機配一張。',
+  2: '第二步：點選六種課堂信物，或輸入名稱按「用這個物品」；命中一百件預製清單用對應插圖，否則隨機配一張課堂信物插圖。',
   3: '第三步：可請 AI 起草七言絕句，或直接下一步（生成時會自動起草）。',
   4: '第四步：生成預覽，滿意後貼上共享牆提交。',
 };
@@ -1875,15 +1926,6 @@ function cardDeco(item) {
   const d = (item.k && ITEM_DECO[item.k]) ? ITEM_DECO[item.k] : DECO_FALLBACK;
   return { art: item.img || state.customArt || '', accent: d.accent, tint: d.tint };
 }
-/* 離別贈言卡 · 六張課堂預設插圖（信物未命中清單時隨機選一張） */
-const GIFT_DEFAULT_ART = [
-  '/legacy/assets/gift-default-01.png',
-  '/legacy/assets/gift-default-02.png',
-  '/legacy/assets/gift-default-03.png',
-  '/legacy/assets/gift-default-04.png',
-  '/legacy/assets/gift-default-05.png',
-  '/legacy/assets/gift-default-06.png',
-];
 function pickRandomDefaultGiftArt() {
   return pickOne(GIFT_DEFAULT_ART);
 }
@@ -1895,7 +1937,7 @@ function giftItemArt(item) {
 const ITEMS = [
   {
     k: 'liu', name: '柳', era: '古代 · 折柳相贈',
-    img: '/legacy/assets/gift-default-01.png',
+    img: ART_LIB.willow,
     points: [
       '古人送別常在路邊折一枝柳相贈，祝對方一路平安。',
       '「柳」與「留」諧音，折柳就是「留」——想把遠行的人留下來。',
@@ -1904,7 +1946,7 @@ const ITEMS = [
   },
   {
     k: 'jiu', name: '酒', era: '古代 · 把酒餞行',
-    img: '/legacy/assets/gift-default-02.png',
+    img: ART_LIB.wine,
     points: [
       '古人遠行前，親友會設酒餞行，斟滿一杯，說盡祝福。',
       '酒是送別詩裡最常見的信物，一杯酒就是一句「多保重」。',
@@ -1913,7 +1955,7 @@ const ITEMS = [
   },
   {
     k: 'ting', name: '長亭', era: '古代 · 十里一長亭',
-    img: '/legacy/assets/gift-default-03.png',
+    img: ART_LIB.ting,
     points: [
       '古代道路每隔十里設一座亭，供行人歇腳，也成了送別的地方。',
       '送到長亭，往往就要道別了，「長亭」於是成了離別的代稱。',
@@ -1922,7 +1964,7 @@ const ITEMS = [
   },
   {
     k: 'ticket', name: '車票 / 機票', era: '現代 · 一張票一段路',
-    img: '/legacy/assets/gift-default-04.png',
+    img: ART_LIB.ticket,
     points: [
       '一張車票或機票，寫着你出發的時間，也寫着你離開的方向。',
       '古代有「陽關」這道關口，今天有月台與登機口，都是告別的地方。',
@@ -1931,7 +1973,7 @@ const ITEMS = [
   },
   {
     k: 'box', name: '行李箱', era: '現代 · 裝滿牽掛',
-    img: '/legacy/assets/gift-default-05.png',
+    img: ART_LIB.box,
     points: [
       '行李箱合上的那一刻，就是真的要出發了。',
       '箱子裡裝的是衣物，也是家人和朋友一句句的囑咐。',
@@ -1940,7 +1982,7 @@ const ITEMS = [
   },
   {
     k: 'photo', name: '相片', era: '現代 · 留住時光',
-    img: '/legacy/assets/gift-default-06.png',
+    img: ART_LIB.photo,
     points: [
       '相片把一起走過的日子留下來，想他的時候就翻一翻。',
       '古人有詩，把想念寫進句子；今人有相片，把想念留在畫面。',
@@ -1948,6 +1990,8 @@ const ITEMS = [
     ]
   }
 ];
+/** 六種課堂信物插圖（自訂名稱未命中時隨機配一張） */
+const GIFT_DEFAULT_ART = ITEMS.map(it => it.img);
 
 /** @returns {typeof ITEMS[number] | null} */
 function findPresetGiftItem(raw) {
@@ -2044,10 +2088,52 @@ function scrollInfoIntoView(){
 
 function renderItems() {
   const box = $('#itemPick');
-  if (box) {
-    box.innerHTML = '';
-    box.classList.add('hidden');
-    box.setAttribute('aria-hidden', 'true');
+  if (!box) return;
+  box.innerHTML = '';
+  box.classList.remove('hidden');
+  box.setAttribute('aria-hidden', 'false');
+  const locked = giftFormLocked();
+  ITEMS.forEach(it => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    const picked = state.itemChosen === it.k;
+    const viewing = state.itemPick === it.k;
+    b.className = 'gift-item' + (viewing ? ' view' : '') + (picked ? ' picked' : '');
+    b.dataset.k = it.k;
+    if (locked) b.setAttribute('aria-disabled', 'true');
+    const thumb = giftItemArt(it);
+    b.innerHTML = '<div class="gift-thumb">' + giftArtImgTag(thumb, it.name + ' 古風水彩插圖', it.name) + '</div>' +
+      '<p class="gift-name">' + esc(it.name) + '</p>' +
+      '<p class="gift-era">' + esc(it.era) + '</p>' +
+      (picked ? '<span class="gift-flag">已選為代表</span>' : (viewing ? '<span class="gift-flag view">查看中</span>' : ''));
+    b.addEventListener('click', () => {
+      if (giftFormLocked()) { toast('已提交，無法再換信物'); return; }
+      state.itemPick = it.k;
+      const inp = $('#itemCustom');
+      if (inp) inp.value = '';
+      renderItems();
+      renderItemInfo();
+      scrollInfoIntoView();
+    });
+    box.appendChild(b);
+  });
+  if (state.itemChosen === 'custom') {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gift-item' + (state.itemPick === 'custom' ? ' view' : '') + ' picked';
+    const label = state.itemDisplayName || state.itemCustomName || '自訂信物';
+    b.innerHTML = '<div class="gift-thumb">' +
+      giftArtImgTag(state.artUrl || state.customArt, label + ' 插圖', label) + '</div>' +
+      '<p class="gift-name">' + esc(label) + '</p>' +
+      '<p class="gift-era">自訂 · 你輸入的信物</p>' +
+      '<span class="gift-flag">已選為代表</span>';
+    b.addEventListener('click', () => {
+      state.itemPick = 'custom';
+      renderItems();
+      renderItemInfo();
+      scrollInfoIntoView();
+    });
+    box.appendChild(b);
   }
   const tal = $('#itemTally');
   if (tal) {
@@ -2060,12 +2146,13 @@ function renderItems() {
 function renderItemInfo() {
   const box = $('#itemInfo');
   if (!box) return;
-  if (state.giftArtLoading || !state.itemChosen) {
+  if (state.giftArtLoading) {
     box.classList.add('hidden');
     box.innerHTML = '';
     return;
   }
   let it = null;
+  let preview = false;
   if (state.itemChosen === 'custom') {
     if (!state.itemCustomName && !state.giftArtLoading) {
       box.classList.add('hidden');
@@ -2080,7 +2167,7 @@ function renderItemInfo() {
       img: state.artUrl || state.customArt,
       points: [
         '這是你自己輸入的物品，它對你和收卡人有著特別的意義。',
-        state.giftMatchNote || '已從六張課堂預設插圖中隨機配對一張，會印在贈言卡上並作底紋。',
+        state.giftMatchNote || '已從六種課堂信物插圖中隨機配對一張，會印在贈言卡上並作底紋。',
       ],
     };
   } else {
@@ -2095,6 +2182,17 @@ function renderItemInfo() {
           img: state.artUrl || giftItemArt(raw),
         }
       : null;
+  } else if (state.itemPick && state.itemPick !== 'custom') {
+    const raw = ITEMS.find(x => x.k === state.itemPick) || null;
+    if (raw) {
+      preview = true;
+      it = {
+        name: raw.name,
+        era: raw.era,
+        points: raw.points,
+        img: giftItemArt(raw),
+      };
+    }
   }
   if (!it) {
     box.classList.add('hidden');
@@ -2105,6 +2203,11 @@ function renderItemInfo() {
   const imgSrc = it.img || makeCustomArt(it.name);
   const artWrap = '<div class="card-art shrink-0" style="flex:0 0 74px; height:74px;">' +
       giftArtImgTag(imgSrc, it.name + ' 古風水彩插圖', it.name) + '</div>';
+  const pickBtn = preview
+    ? '<div class="mt-3 flex flex-wrap items-center gap-2.5">' +
+        '<button id="btnItemPick" type="button" class="btn btn-primary px-4 py-2 text-[20px]">選這件作為代表</button>' +
+        '<span class="text-[18px] text-[#8a7a62]">選定後，贈言卡會以它作底紋，並配上同樣的插圖</span></div>'
+    : '<p class="mt-3 text-[18px] text-[#8a7a62]">已選為代表信物；贈言卡會以它作底紋，並配上同樣的插圖。</p>';
   box.innerHTML = '<div class="flex flex-wrap gap-3.5 items-start">' +
       artWrap +
       '<div class="flex-1 min-w-[200px]">' +
@@ -2112,10 +2215,25 @@ function renderItemInfo() {
           '<span class="text-[17px] text-[#8a7a62] ml-2 font-normal">' + esc(it.era) + '</span></p>' +
         '<ul class="mt-2 space-y-1 text-[20px] text-[#6d6152] leading-relaxed">' +
           it.points.map(p => '<li>· ' + esc(p) + '</li>').join('') + '</ul>' +
-        '<p class="mt-3 text-[18px] text-[#8a7a62]">已選為代表信物；贈言卡會以它作底紋，並配上同樣的插圖。</p>' +
+        pickBtn +
       '</div>' +
     '</div>';
-  scrollInfoIntoView();
+  if (preview) scrollInfoIntoView();
+}
+async function handleItemPickConfirm() {
+  if (giftFormLocked()) { toast('已提交，無法再換信物'); return; }
+  const k = state.itemPick;
+  if (!k || k === 'custom') return;
+  if (state.itemChosen === k) { toast('這件已經是代表物品了'); return; }
+  const it = ITEMS.find(x => x.k === k);
+  if (!it) return;
+  const result = await confirmStudentGiftItem(it.name);
+  if (!result.ok) {
+    toast('無法載入插圖，請稍後再試');
+    return;
+  }
+  addScore(1, '離別信物 +1 ★');
+  toast(result.note || '已選定課堂信物：' + it.name);
 }
 
 /* ============================================================
@@ -2217,7 +2335,7 @@ function resolveGiftItemFromInput(raw) {
     itemKey: 'custom',
     art,
     matched: 'default',
-    note: '「' + userLabel + '」不在課堂信物清單內，已為你隨機配對一張預設古風插圖。',
+    note: '「' + userLabel + '」不在課堂信物清單內，已隨機配對一張六種信物插圖。',
   };
 }
 const ART_INK = '#3f3830';
@@ -2973,6 +3091,7 @@ function bindGiftWriters() {
     if (btn.id === 'btnPoem') { ev.preventDefault(); void handlePoemClick(); return; }
     if (btn.id === 'btnPoemAgain') { ev.preventDefault(); void handlePoemAgainClick(); return; }
     if (btn.id === 'btnItemCustom') { ev.preventDefault(); void handleItemCustomClick(); return; }
+    if (btn.id === 'btnItemPick') { ev.preventDefault(); void handleItemPickConfirm(); return; }
   });
 }
 

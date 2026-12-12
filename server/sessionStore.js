@@ -22,6 +22,7 @@ function defaultState() {
     interactionGates: defaultInteractionGates(),
     askReleased: false,
     imgStep: 1,
+    quizStage: false,
   };
 }
 
@@ -135,6 +136,9 @@ export function patchSessionState(session, patch) {
   if (typeof patch.imgStep === 'number') {
     session.state.imgStep = Math.max(1, Math.min(4, Math.floor(patch.imgStep)));
   }
+  if (typeof patch.quizStage === 'boolean') {
+    session.state.quizStage = patch.quizStage;
+  }
   return session.state;
 }
 
@@ -148,6 +152,7 @@ export function serializeState(state) {
     },
     askReleased: !!state.askReleased,
     imgStep: typeof state.imgStep === 'number' ? state.imgStep : 1,
+    quizStage: !!state.quizStage,
   };
 }
 

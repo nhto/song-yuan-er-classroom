@@ -5,9 +5,11 @@ import {
   applyInteractionGates,
   applySyncedPanel,
   applySyncedImgStep,
+  applySyncedQuizStage,
   installClassroomBridge,
   syncTeacherReleaseAskButton,
   syncTeacherNextStepButton,
+  syncTeacherStartQuizButton,
   teardownClassroomBridge,
 } from '../session/classroomBridge';
 import type { ClassroomRole, InteractionType, SessionState, SubmitPayload } from '../session/types';
@@ -33,11 +35,13 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     setSessionState(state);
     applySyncedPanel(state.panel);
     applySyncedImgStep(state.imgStep);
+    applySyncedQuizStage(state.quizStage);
     applyAskReleased(!!state.askReleased);
     applyInteractionGates(state.interactionGates);
     if (role === 'teacher') {
       syncTeacherReleaseAskButton();
       syncTeacherNextStepButton();
+      syncTeacherStartQuizButton();
     }
   }, [role]);
 
@@ -85,6 +89,13 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     [patchState],
   );
 
+  const handleTeacherQuizStageChange = useCallback(
+    (quizStage: boolean) => {
+      patchState({ quizStage });
+    },
+    [patchState],
+  );
+
   const handleSubmitResponse = useCallback(
     (body: SubmitPayload) => {
       submitResponse(body);
@@ -119,6 +130,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
   const bridgeHandlersRef = useRef({
     handleTeacherPanelChange,
     handleTeacherImgStepChange,
+    handleTeacherQuizStageChange,
     handleTeacherReleaseAsk,
     handleSubmitResponse,
     handleScoreDelta,
@@ -127,6 +139,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
   bridgeHandlersRef.current = {
     handleTeacherPanelChange,
     handleTeacherImgStepChange,
+    handleTeacherQuizStageChange,
     handleTeacherReleaseAsk,
     handleSubmitResponse,
     handleScoreDelta,
@@ -145,6 +158,8 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
         role === 'teacher' ? (panel) => h.handleTeacherPanelChange(panel) : undefined,
       onTeacherReleaseAsk: role === 'teacher' ? () => h.handleTeacherReleaseAsk() : undefined,
       onTeacherImgStepChange: role === 'teacher' ? (step) => h.handleTeacherImgStepChange(step) : undefined,
+      onTeacherQuizStageChange:
+        role === 'teacher' ? (quizStage) => h.handleTeacherQuizStageChange(quizStage) : undefined,
       onSubmitResponse: role === 'student' ? (body) => h.handleSubmitResponse(body) : undefined,
       onScoreDelta: role === 'student' ? (delta) => h.handleScoreDelta(delta) : undefined,
       onGiftRevoked: role === 'student' ? (ids) => h.handleGiftRevoked(ids) : undefined,

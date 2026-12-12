@@ -42,6 +42,14 @@ export function Panel3() {
                   <span className="text-[20px] text-[#6d6152] shrink-0" id="lockText">0 / 11</span>
                 </div>
                 <button id="btnGoQuiz" className="btn btn-primary w-full mt-4 px-5 py-3 text-[23px] disabled:opacity-40 disabled:cursor-not-allowed" disabled>看完全部字詞，進入字詞問答 →</button>
+                <button
+                  id="btnTeacherStartQuiz"
+                  type="button"
+                  data-teacher-only="start-quiz"
+                  className="btn btn-primary w-full mt-3 px-5 py-3 text-[23px] hidden"
+                >
+                  開始字詞問答（同步全班）
+                </button>
               </div>
             </div>
           </div>

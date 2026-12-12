@@ -142,6 +142,10 @@ body.classroom-synced.teacher-session #btnNextStep {
   display: inline-flex !important;
 }
 
+body.classroom-synced.teacher-session #btnTeacherStartQuiz {
+  display: inline-flex !important;
+}
+
 /* 老師專用區塊（數字人、開放作答等） */
 body.student-session [data-teacher-only] {
   display: none !important;
