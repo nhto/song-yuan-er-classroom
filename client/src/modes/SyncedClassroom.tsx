@@ -11,6 +11,7 @@ import { useSessionSocket } from '../session/useSessionSocket';
 import { getDisplayId, getSessionId } from '../session/sessionStorage';
 import { fetchSessionInfo } from '../session/sessionApi';
 import { LiveDashboard } from '../teacher/LiveDashboard';
+import { TeacherLessonQrButton } from '../teacher/TeacherLessonQrButton';
 import { defaultInteractionGates } from '../session/interactions';
 
 type SyncedClassroomProps = {
@@ -141,7 +142,8 @@ export function SyncedClassroom({ role, token, badge }: SyncedClassroomProps) {
   return (
     <>
       <div className="session-status-bar" role="status">
-        <span>{statusLabel}</span>
+        <span className="session-status-bar__label">{statusLabel}</span>
+        {role === 'teacher' && <TeacherLessonQrButton />}
         {role === 'student' && displayId && (
           <span className="session-id-badge">學號 {displayId}</span>
         )}

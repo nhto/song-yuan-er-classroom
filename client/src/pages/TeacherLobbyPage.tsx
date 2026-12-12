@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { createSession } from '../session/sessionApi';
+import { createSession, fetchSessionInfo } from '../session/sessionApi';
 import { getTeacherToken, saveTeacherSession } from '../session/sessionStorage';
+import { normalizeClassroomCode } from '../session/classroomCode';
 
 export function TeacherLobbyPage() {
   const navigate = useNavigate();
@@ -10,6 +11,9 @@ export function TeacherLobbyPage() {
   const [sessionId, setSessionId] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [joinCode, setJoinCode] = useState('');
+  const [joinCodeLoading, setJoinCodeLoading] = useState(false);
+  const [joinCodeError, setJoinCodeError] = useState<string | null>(null);
 
   useEffect(() => {
     const existing = getTeacherToken();
@@ -17,6 +21,25 @@ export function TeacherLobbyPage() {
       navigate('/teacher/classroom', { replace: true });
     }
   }, [navigate]);
+
+  async function handleJoinByCode(e: FormEvent) {
+    e.preventDefault();
+    const code = normalizeClassroomCode(joinCode);
+    if (!code) {
+      setJoinCodeError('請輸入課堂代碼');
+      return;
+    }
+    setJoinCodeLoading(true);
+    setJoinCodeError(null);
+    try {
+      await fetchSessionInfo(code);
+      navigate(`/join/${code}`);
+    } catch {
+      setJoinCodeError('找不到此課堂，請確認代碼或向老師索取 QR');
+    } finally {
+      setJoinCodeLoading(false);
+    }
+  }
 
   async function handleCreate() {
     setLoading(true);
@@ -42,14 +65,42 @@ export function TeacherLobbyPage() {
         </p>
 
         {!joinUrl ? (
-          <button
-            type="button"
-            className="btn btn-primary mt-6 px-6 py-3 text-[20px]"
-            disabled={loading}
-            onClick={() => void handleCreate()}
-          >
-            {loading ? '建立中…' : '建立新課堂'}
-          </button>
+          <>
+            <button
+              type="button"
+              className="btn btn-primary mt-6 px-6 py-3 text-[20px]"
+              disabled={loading}
+              onClick={() => void handleCreate()}
+            >
+              {loading ? '建立中…' : '建立新課堂'}
+            </button>
+
+            <div className="mt-8 pt-6 border-t border-[rgba(120,96,60,.18)]">
+              <p className="text-[18px] font-semibold text-[#4a4038]">學生 · 輸入課堂代碼加入</p>
+              <p className="text-[16px] text-[#8a7a62] mt-1">
+                無法掃 QR 時，向老師索取 8 位課堂代碼，在此輸入後填寫班別與學號。
+              </p>
+              <form className="mt-3 flex flex-col sm:flex-row gap-2" onSubmit={(e) => void handleJoinByCode(e)}>
+                <input
+                  className="flex-1 rounded-xl border border-[rgba(120,96,60,.3)] px-4 py-3 text-[20px] font-mono tracking-wide"
+                  placeholder="例如 a1b2c3d4"
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={16}
+                />
+                <button
+                  type="submit"
+                  className="btn btn-ghost px-6 py-3 text-[19px] shrink-0"
+                  disabled={joinCodeLoading}
+                >
+                  {joinCodeLoading ? '確認中…' : '前往加入'}
+                </button>
+              </form>
+              {joinCodeError && <p className="mt-2 text-[#b3402f] text-[16px]">{joinCodeError}</p>}
+            </div>
+          </>
         ) : (
           <div className="mt-6 flex flex-col items-center gap-4">
             <div className="bg-white rounded-2xl p-4 border border-[rgba(120,96,60,.2)] shadow-sm">

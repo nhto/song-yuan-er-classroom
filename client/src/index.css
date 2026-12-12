@@ -6,7 +6,7 @@
   z-index: 10050;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   padding: 0.45rem 1rem;
@@ -14,6 +14,104 @@
   background: rgba(252, 248, 240, 0.95);
   border-bottom: 1px solid rgba(120, 96, 60, 0.2);
   color: #6d6152;
+}
+
+.session-status-bar__label {
+  flex: 1;
+  text-align: center;
+  min-width: 12rem;
+}
+
+.session-qr-btn {
+  font-size: 14px;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(179, 64, 47, 0.45);
+  background: #fffdf8;
+  color: #b3402f;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.session-qr-btn:hover {
+  background: rgba(179, 64, 47, 0.08);
+}
+
+.session-qr-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10100;
+  background: rgba(43, 38, 34, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.session-qr-modal {
+  background: #fffdf8;
+  border-radius: 1rem;
+  border: 1px solid rgba(120, 96, 60, 0.25);
+  max-width: 22rem;
+  width: 100%;
+  box-shadow: 0 20px 50px rgba(43, 38, 34, 0.2);
+}
+
+.session-qr-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid rgba(120, 96, 60, 0.15);
+}
+
+.session-qr-modal__title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+  color: #2b2622;
+}
+
+.session-qr-modal__close {
+  border: none;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #6d6152;
+}
+
+.session-qr-modal__body {
+  padding: 1rem 1.25rem 1.25rem;
+  text-align: center;
+}
+
+.session-qr-modal__qr-wrap {
+  display: inline-block;
+  padding: 0.75rem;
+  background: #fff;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(120, 96, 60, 0.2);
+}
+
+.session-qr-modal__code {
+  margin: 0.75rem 0 0;
+  font-size: 16px;
+  color: #4a4038;
+}
+
+.session-qr-modal__hint {
+  margin: 0.5rem 0 0;
+  font-size: 14px;
+  color: #8a7a62;
+  line-height: 1.45;
+}
+
+.session-qr-modal__url {
+  margin: 0.5rem 0 0;
+  font-size: 12px;
+  color: #a89880;
 }
 
 .session-status-bar--solo {
