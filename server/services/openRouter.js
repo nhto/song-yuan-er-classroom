@@ -11,6 +11,47 @@ import {
 
 export { openRouterQuatrainEnabled };
 
+/** OpenRouter image generation (headers + body). Overridable for tests. */
+export function openRouterImageTimeoutMs() {
+  const n = Number(process.env.OPENROUTER_IMAGE_TIMEOUT_MS);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 55_000;
+}
+
+/**
+ * fetch() that keeps the abort signal active through response body read.
+ * Critical for Seedream/OpenRouter: generation can finish while a large
+ * b64_json body is still streaming — without this, Express hangs forever.
+ * @param {string} url
+ * @param {RequestInit} [init]
+ * @param {number} [timeoutMs]
+ * @returns {Promise<{ res: Response, data: any, text: string }>}
+ */
+export async function fetchJsonWithTimeout(url, init = {}, timeoutMs = openRouterImageTimeoutMs()) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...init, signal: controller.signal });
+    const text = await res.text();
+    let data = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      data = {};
+    }
+    return { res, data, text };
+  } catch (err) {
+    if (err?.name === 'AbortError' || controller.signal.aborted) {
+      const e = new Error('ai_timeout');
+      e.code = 'ai_timeout';
+      e.status = 504;
+      throw e;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Node fetch header values must be ISO-8859-1 (ByteString); strip CJK etc. */
 export function openRouterHttpHeaderValue(value, fallback = '') {
   const s = String(value ?? '').trim();
@@ -148,24 +189,36 @@ export async function openRouterChat(opts) {
   return content.trim();
 }
 
+function mediaTypeToDataUrlPrefix(mediaType) {
+  const type = String(mediaType || 'image/png').toLowerCase();
+  if (type.includes('jpeg') || type.includes('jpg')) return 'data:image/jpeg;base64,';
+  if (type.includes('webp')) return 'data:image/webp;base64,';
+  return 'data:image/png;base64,';
+}
+
 /**
  * @param {{ prompt: string }} opts
  * @returns {Promise<string>} data: or https image URL
  */
 async function openRouterGenerateImageViaImagesApi(prompt, model) {
   const headers = openRouterHeaders();
+  // Prefer signed URL so OpenRouter→Express transfers a small JSON payload.
+  // Large inline b64_json (Seedream ~16k output tokens) can stall body reads.
   const body = {
     model,
     prompt,
-    response_format: 'b64_json',
+    response_format: 'url',
     provider: { sort: openRouterProviderSort() },
   };
-  const res = await fetch(`${openRouterBaseUrl()}/images`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
+  const { res, data } = await fetchJsonWithTimeout(
+    `${openRouterBaseUrl()}/images`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    },
+    openRouterImageTimeoutMs(),
+  );
   if (!res.ok) {
     const msg =
       (data && (data.error?.message || data.error)) ||
@@ -177,10 +230,12 @@ async function openRouterGenerateImageViaImagesApi(prompt, model) {
     throw err;
   }
   const row = Array.isArray(data?.data) ? data.data[0] : null;
-  if (row?.b64_json && typeof row.b64_json === 'string') {
-    return `data:image/png;base64,${row.b64_json}`;
+  if (row?.url && typeof row.url === 'string' && row.url.trim()) {
+    return row.url.trim();
   }
-  if (row?.url && typeof row.url === 'string') return row.url.trim();
+  if (row?.b64_json && typeof row.b64_json === 'string') {
+    return `${mediaTypeToDataUrlPrefix(row.media_type)}${row.b64_json}`;
+  }
   throw new Error('openrouter_empty_image');
 }
 
@@ -202,6 +257,8 @@ export async function openRouterGenerateImage(opts) {
     return await openRouterGenerateImageViaImagesApi(prompt, model);
   } catch (err) {
     lastErr = err;
+    // Hard timeout / transport failure: do not spend more time on chat fallback.
+    if (err?.code === 'ai_timeout' || err?.status === 504) throw err;
     if (err?.status && err.status !== 400 && err.status !== 404) {
       /* try chat completions below */
     }
@@ -221,12 +278,23 @@ export async function openRouterGenerateImage(opts) {
   ];
 
   for (const payload of attempts) {
-    const res = await fetch(`${openRouterBaseUrl()}/chat/completions`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json().catch(() => ({}));
+    let res;
+    let data;
+    try {
+      ({ res, data } = await fetchJsonWithTimeout(
+        `${openRouterBaseUrl()}/chat/completions`,
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+        },
+        openRouterImageTimeoutMs(),
+      ));
+    } catch (err) {
+      lastErr = err;
+      if (err?.code === 'ai_timeout') throw err;
+      break;
+    }
     const imageUrl = extractImageUrlFromOpenRouterResponse(data);
     if (res.ok && imageUrl) return imageUrl;
     if (res.ok && !imageUrl) {

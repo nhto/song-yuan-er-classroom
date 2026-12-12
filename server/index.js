@@ -127,7 +127,8 @@ app.post('/api/polish', async (req, res) => {
   res.json(polishFarewellLocal(text));
 });
 
-app.use('/uploads/ai-art', express.static(aiArtStorageDir(), { maxAge: '7d', fallthrough: true }));
+// fallthrough:false → missing art returns 404 (not SPA index.html), so <img> onerror can fall back.
+app.use('/uploads/ai-art', express.static(aiArtStorageDir(), { maxAge: '7d', fallthrough: false }));
 
 app.use('/api/sessions', sessionsRouter);
 app.use('/api/ai', aiRouter);
