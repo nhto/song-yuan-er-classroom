@@ -44,6 +44,10 @@ npm start
 
 瀏覽 <http://localhost:3001>（由 Express 提供建置後的 React 與 API）。
 
+## 部署至 Render
+
+見 [docs/DEPLOY-RENDER.md](docs/DEPLOY-RENDER.md)（含 `render.yaml` Blueprint 與手動設定）。
+
 ## 自訂原始 HTML 路徑
 
 ```bash
