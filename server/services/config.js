@@ -78,7 +78,7 @@ export function openRouterHttpReferer() {
 }
 
 export function openRouterAppTitle() {
-  return String(process.env.OPENROUTER_APP_TITLE || '送元二使安西 AI課堂').trim();
+  return String(process.env.OPENROUTER_APP_TITLE || 'Song Yuan Er AI Classroom').trim();
 }
 
 /**

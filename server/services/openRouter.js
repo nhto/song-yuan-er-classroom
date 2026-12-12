@@ -11,14 +11,24 @@ import {
 
 export { openRouterQuatrainEnabled };
 
+/** Node fetch header values must be ISO-8859-1 (ByteString); strip CJK etc. */
+export function openRouterHttpHeaderValue(value, fallback = '') {
+  const s = String(value ?? '').trim();
+  if (!s) return fallback;
+  if (/^[\u0000-\u00FF]*$/.test(s)) return s;
+  const ascii = s.replace(/[^\x20-\x7E]/g, '').trim();
+  return ascii || fallback;
+}
+
 function openRouterHeaders() {
+  const key = openRouterApiKey();
   const headers = {
-    Authorization: `Bearer ${openRouterApiKey()}`,
+    Authorization: `Bearer ${openRouterHttpHeaderValue(key)}`,
     'Content-Type': 'application/json',
   };
-  const referer = openRouterHttpReferer();
+  const referer = openRouterHttpHeaderValue(openRouterHttpReferer());
   if (referer) headers['HTTP-Referer'] = referer;
-  const title = openRouterAppTitle();
+  const title = openRouterHttpHeaderValue(openRouterAppTitle(), 'Song Yuan Er AI Classroom');
   if (title) headers['X-Title'] = title;
   return headers;
 }
