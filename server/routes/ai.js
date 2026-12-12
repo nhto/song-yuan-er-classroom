@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { requireClassroomAuth, requireStudent } from '../middleware/sessionAuth.js';
-import { cloudflareProxyEnabled } from '../services/config.js';
+import { cloudflareProxyEnabled, openRouterQuatrainEnabled } from '../services/config.js';
 import { proxyToWorker } from '../services/cloudflareProxy.js';
+import { generateQuatrainViaOpenRouter } from '../services/quatrainService.js';
 import {
   bumpLocalGeneration,
   checkLocalQuota,
@@ -86,11 +87,38 @@ router.post('/quatrain', requireStudent, async (req, res) => {
       res.status(429).json({ error: 'quota_exceeded', kind: 'quatrain', ...quota, fallback: true });
       return;
     }
+
+    if (openRouterQuatrainEnabled()) {
+      try {
+        const poem = await generateQuatrainViaOpenRouter({
+          message,
+          itemName,
+          toName,
+          reference: req.body?.reference || '送元二使安西',
+        });
+        bumpLocalGeneration(session.id, student.displayId, 'quatrain');
+        res.json({
+          ...poem,
+          remaining: quota.remaining - 1,
+          provider: 'openrouter',
+        });
+      } catch (err) {
+        console.error('openrouter quatrain failed', err);
+        const code = err?.code === 'ai_parse_failed' ? 'ai_parse_failed' : 'ai_failed';
+        res.status(502).json({
+          error: code,
+          fallback: true,
+          message: String(err?.message || err),
+        });
+      }
+      return;
+    }
+
     bumpLocalGeneration(session.id, student.displayId, 'quatrain');
     res.status(503).json({
       error: 'ai_fallback',
       fallback: true,
-      reason: 'USE_CLOUDFLARE_AI=0',
+      reason: 'no_ai_provider',
       remaining: quota.remaining - 1,
     });
     return;

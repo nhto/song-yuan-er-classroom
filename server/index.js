@@ -1,4 +1,5 @@
 import http from 'node:http';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -7,10 +8,38 @@ import compression from 'compression';
 import sessionsRouter from './routes/sessions.js';
 import aiRouter from './routes/ai.js';
 import { attachSessionHub } from './sessionHub.js';
-import { cloudflareProxyEnabled, useCloudflareAi } from './services/config.js';
+import {
+  cloudflareProxyEnabled,
+  openRouterQuatrainEnabled,
+  openRouterTextModel,
+  useCloudflareAi,
+} from './services/config.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
+
+function loadDotEnv() {
+  const envPath = path.join(root, '.env');
+  if (!fs.existsSync(envPath)) return;
+  const text = fs.readFileSync(envPath, 'utf8');
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) continue;
+    const key = trimmed.slice(0, eq).trim();
+    let value = trimmed.slice(eq + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (process.env[key] === undefined) process.env[key] = value;
+  }
+}
+
+loadDotEnv();
 const clientDist = path.join(root, 'client', 'dist');
 const isProd = process.env.NODE_ENV === 'production';
 const port = Number(process.env.PORT) || 3001;
@@ -29,6 +58,8 @@ app.get('/api/health', (_req, res) => {
     features: ['sessions', 'socket.io', 'ai', 'gift-cards'],
     useCloudflareAi: useCloudflareAi(),
     cloudflareProxy: cloudflareProxyEnabled(),
+    openRouterQuatrain: openRouterQuatrainEnabled(),
+    openRouterTextModel: openRouterQuatrainEnabled() ? openRouterTextModel() : null,
   });
 });
 

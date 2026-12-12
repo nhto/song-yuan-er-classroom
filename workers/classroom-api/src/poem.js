@@ -119,3 +119,18 @@ export function buildQuatrainUserPrompt(input) {
     `請依規則輸出 JSON。`
   );
 }
+
+/**
+ * @param {string} message
+ */
+export function wishKeywords(message) {
+  const pairs = [
+    ['前程', /前程|前途|未來|成功|加油/],
+    ['快樂', /開心|快樂|高興|幸福|笑/],
+    ['平安', /平安|安好|安穩|一路順|順利/],
+    ['健康', /健康|身體|保重|珍重/],
+    ['重逢', /再見|重逢|後會有期|再聚|常聯繫/],
+    ['想念', /想念|思念|記得|牽掛|捨不得|懷念/],
+  ];
+  return pairs.filter(([, re]) => re.test(message)).map(([k]) => k);
+}

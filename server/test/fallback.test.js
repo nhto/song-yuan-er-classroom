@@ -43,6 +43,7 @@ describe('USE_CLOUDFLARE_AI=0 fallback + gift-card API', () => {
     process.env.USE_CLOUDFLARE_AI = '0';
     delete process.env.CLASSROOM_AI_BASE;
     delete process.env.CLASSROOM_AI_SERVICE_TOKEN;
+    delete process.env.OPENROUTER_API_KEY;
     resetLocalGiftStore();
 
     const app = express();

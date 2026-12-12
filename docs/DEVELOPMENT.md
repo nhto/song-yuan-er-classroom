@@ -227,17 +227,28 @@ interface StudentResponse {
 
 ### 4.3 環境變數（開發期 · Express）
 
+**七言絕句（推薦 · OpenRouter）** — 複製根目錄 `.env.example` 為 `.env`，或在啟動 `npm run dev` 前匯入變數：
+
 ```env
-AI_IMAGE_PROVIDER=openai
-AI_IMAGE_API_KEY=
-AI_LLM_PROVIDER=openai
-AI_LLM_API_KEY=
-AI_LLM_MODEL=
-UPLOAD_DIR=./data/uploads
-DATABASE_PATH=./data/classroom.sqlite
+USE_CLOUDFLARE_AI=0
+OPENROUTER_API_KEY=sk-or-v1-...
+OPENROUTER_TEXT_MODEL=qwen/qwen3-7-flash
+OPENROUTER_PROVIDER_SORT=throughput
 ```
 
-`USE_CLOUDFLARE_AI=0` 為預設；僅 **P5** 接上 Cloudflare 後再開（見 §6.5）。
+優先順序：`USE_CLOUDFLARE_AI=1` 且 Worker 代理可用 → Cloudflare Workers AI；否則有 `OPENROUTER_API_KEY` → OpenRouter；否則客戶端 `genPoemLines()` 兜底。
+
+插圖仍走 Worker／本地 SVG 兜底（OpenRouter 僅接 **文字**）。
+
+**Cloudflare P5（可選）**
+
+```env
+CLASSROOM_AI_BASE=https://classroom-api.xxx.workers.dev
+CLASSROOM_AI_SERVICE_TOKEN=...
+USE_CLOUDFLARE_AI=1
+```
+
+`GET /api/health` 會回報 `openRouterQuatrain` 與 `openRouterTextModel` 是否啟用。
 
 ---
 
