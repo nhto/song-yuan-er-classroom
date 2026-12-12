@@ -108,7 +108,7 @@ export function Panel6() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[18px] text-[#8a7a62]">
                     先點選下面六種課堂信物，再按「選這件作為代表」；或在下方輸入名稱後按「用這個物品」。
-                    輸入的名稱會由系統在一百張預製古風水彩中智能搜尋配對；找不到合適的才用六張預設插圖。
+                    輸入的名稱會由系統在預製古風水彩圖庫中智能搜尋配對；找不到合適的才用六張預設插圖。
                   </p>
                   <span className="chip px-3 py-1 text-[16px]" id="itemTally">
                     尚未選擇代表物品

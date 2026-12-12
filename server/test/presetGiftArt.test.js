@@ -8,13 +8,14 @@ import {
   PRESET_GIFT_ART_BASE,
   findPresetArt100,
   searchPresetArt100,
+  expandPresetArtKeys,
 } from '../services/presetGiftArt.js';
 
-describe('preset gift art (100)', () => {
-  it('loads 100 unique Chinese names from manifest', () => {
-    assert.equal(PRESET_GIFT_ART_ITEMS.length, 100);
+describe('preset gift art (100 + 40 cartoon)', () => {
+  it('loads 140 unique catalog names from manifest', () => {
+    assert.equal(PRESET_GIFT_ART_ITEMS.length, 140);
     const names = PRESET_GIFT_ART_ITEMS.map((i) => i.name);
-    assert.equal(new Set(names).size, 100);
+    assert.equal(new Set(names).size, 140);
   });
 
   it('ships every webp next to legacy assets', () => {
@@ -38,7 +39,7 @@ describe('preset gift art (100)', () => {
     assert.equal(findPresetArt100('行李箱')?.filename, '87-suitcase.webp');
   });
 
-  it('does not fuzzy-match classroom aliases outside the 100 names', () => {
+  it('does not exact-match classroom aliases outside the catalog names', () => {
     assert.equal(findPresetArt100('柳'), null);
     assert.equal(findPresetArt100('柳枝'), null);
     assert.equal(findPresetArt100('酒'), null);
@@ -70,5 +71,43 @@ describe('preset gift art (100)', () => {
   it('search returns null when nothing fits', () => {
     assert.equal(searchPresetArt100('一塊發光的石頭'), null);
   });
-});
 
+  it('matches cartoon/IP names and listed aliases', () => {
+    assert.equal(findPresetArt100('Hello Kitty')?.filename, 'cartoon/01-hello-kitty.webp');
+    assert.equal(findPresetArt100('hello kitty')?.filename, 'cartoon/01-hello-kitty.webp');
+    assert.equal(findPresetArt100('美樂蒂')?.filename, 'cartoon/02-my-melody.webp');
+    assert.equal(findPresetArt100('大耳狗（玉桂狗）')?.filename, 'cartoon/04-cinnamoroll.webp');
+    assert.equal(findPresetArt100('大耳狗')?.filename, 'cartoon/04-cinnamoroll.webp');
+    assert.equal(findPresetArt100('玉桂狗')?.filename, 'cartoon/04-cinnamoroll.webp');
+    assert.equal(findPresetArt100('Cinnamoroll')?.filename, 'cartoon/04-cinnamoroll.webp');
+    assert.equal(findPresetArt100('cinnamoroll')?.filename, 'cartoon/04-cinnamoroll.webp');
+    assert.equal(findPresetArt100('糖果/糖')?.filename, 'cartoon/17-candy.webp');
+    assert.equal(findPresetArt100('糖果')?.filename, 'cartoon/17-candy.webp');
+    assert.equal(findPresetArt100('糖')?.filename, 'cartoon/17-candy.webp');
+    assert.equal(findPresetArt100('水豚君/卡皮巴拉')?.filename, 'cartoon/32-capybara.webp');
+    assert.equal(findPresetArt100('水豚君')?.filename, 'cartoon/32-capybara.webp');
+    assert.equal(findPresetArt100('卡皮巴拉')?.filename, 'cartoon/32-capybara.webp');
+    assert.equal(findPresetArt100('吉伊卡哇')?.filename, 'cartoon/31-chiikawa.webp');
+    assert.equal(findPresetArt100('Chiikawa')?.filename, 'cartoon/31-chiikawa.webp');
+    assert.equal(findPresetArt100('皮卡丘')?.url, `${PRESET_GIFT_ART_BASE}cartoon/11-pikachu.webp`);
+  });
+
+  it('keeps existing 100 over cartoon when names collide', () => {
+    // 分過的糖果 stays on farewell-100; bare 糖 / 糖果 use cartoon candy
+    assert.equal(findPresetArt100('分過的糖果')?.filename, '77-shared-candies.webp');
+    assert.equal(findPresetArt100('糖葫蘆')?.filename, '81-tanghulu.webp');
+    assert.notEqual(findPresetArt100('糖')?.filename, '77-shared-candies.webp');
+    assert.equal(findPresetArt100('糖')?.filename, 'cartoon/17-candy.webp');
+  });
+
+  it('expandPresetArtKeys parses slash and parentheses', () => {
+    assert.deepEqual(
+      expandPresetArtKeys({ name: '糖果/糖', english: 'candy' }),
+      ['糖果/糖', '糖果', '糖', 'candy'],
+    );
+    assert.deepEqual(
+      expandPresetArtKeys({ name: '大耳狗（玉桂狗）', english: 'Cinnamoroll' }),
+      ['大耳狗（玉桂狗）', '大耳狗', '玉桂狗', 'Cinnamoroll'],
+    );
+  });
+});

@@ -1,0 +1,40 @@
+01	Hello Kitty	Hello Kitty
+02	美樂蒂	My Melody
+03	酷洛米	Kuromi
+04	大耳狗（玉桂狗）	Cinnamoroll
+05	布丁狗	Pompompurin
+06	帕恰狗	Pochacco
+07	酷企鵝	Badtz-Maru
+08	大眼蛙	Keroppi
+09	雙子星	Little Twin Stars
+10	蛋黃哥	Gudetama
+11	皮卡丘	Pikachu
+12	寶可夢	Pokémon
+13	迪士尼	Disney
+14	多啦A夢	Doraemon
+15	遊戲機	game console
+16	零食	snacks
+17	糖果/糖	candy
+18	蠟筆小新	Crayon Shin-chan
+19	櫻桃小丸子	Chibi Maruko-chan
+20	名偵探柯南	Detective Conan
+21	海賊王	One Piece
+22	鬼滅之刃	Demon Slayer
+23	龍貓	Totoro
+24	無臉男	No-Face
+25	當個創世神	Minecraft
+26	機器磚塊	Roblox
+27	超級瑪利歐	Super Mario
+28	動物森友會	Animal Crossing
+29	王者榮耀	Honor of Kings
+30	角落生物	Sumikko Gurashi
+31	吉伊卡哇	Chiikawa
+32	水豚君/卡皮巴拉	Capybara
+33	史努比	Snoopy
+34	麵包超人	Anpanman
+35	七龍珠	Dragon Ball
+36	變形金剛	Transformers
+37	哪吒	Nezha
+38	麥兜	McDull
+39	老夫子	Old Master Q
+40	米菲兔	Miffy

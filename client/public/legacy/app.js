@@ -316,7 +316,7 @@ function giftArtImgTag(src, alt, fallbackName) {
 
 /**
  * 學生輸入信物：從課堂／預製插圖庫配對（不呼叫 OpenRouter 生圖）。
- * 1) 命中 100 張預製古風水彩 → 用該圖
+ * 1) 命中預製古風水彩（100 + 40 cartoon/IP）→ 用該圖
  * 2) 命中課堂六種信物／別名 → 用 gift-default 插圖
  * 3) 其餘 → 六張課堂預設插圖中隨機一張
  * @param {string} itemName
@@ -326,7 +326,7 @@ async function confirmStudentGiftItem(itemName) {
   if (!name) return { ok: false };
   setGiftIllustrationLoading(true, {
     title: '正在搜尋預製古風插圖…',
-    sub: '從一百張預製圖中為「' + name + '」配對最合適的一張',
+    sub: '從預製圖庫中為「' + name + '」配對最合適的一張',
   });
   const resolved = await resolveGiftItemFromInput(name);
   if (!resolved) {
@@ -1809,7 +1809,7 @@ if ($('#btnGoNext')) $('#btnGoNext').addEventListener('click', () => {
 ============================================================ */
 const GIFT_STEP_TIPS = {
   1: '第一步：寫下送給誰、署名，以及一至兩句贈言。',
-  2: '第二步：點選六種課堂信物，或輸入名稱；系統會搜尋一百張預製插圖配對，否則用課堂預設插圖。',
+  2: '第二步：點選六種課堂信物，或輸入名稱；系統會搜尋預製插圖配對，否則用課堂預設插圖。',
   3: '第三步：可請 AI 起草七言絕句，或直接下一步（生成時會自動起草）。',
   4: '第四步：生成預覽，滿意後貼上共享牆提交。',
 };
@@ -2302,8 +2302,8 @@ function giftResultFromPreset100(userLabel, art100, matchKind, classroom) {
   const kind = matchKind || 'preset100';
   const noteByKind = {
     preset100: '已配對預製古風水彩插圖「' + art100.name + '」。',
-    preset100_search: '已從一百張預製插圖中配對「' + art100.name + '」。',
-    preset100_agent: 'AI 已從一百張預製插圖中挑選「' + art100.name + '」。',
+    preset100_search: '已從預製插圖庫中配對「' + art100.name + '」。',
+    preset100_agent: 'AI 已從預製插圖庫中挑選「' + art100.name + '」。',
   };
   const note = noteByKind[kind] || noteByKind.preset100;
   if (classroom) {
@@ -2327,7 +2327,7 @@ function giftResultFromPreset100(userLabel, art100, matchKind, classroom) {
   };
 }
 
-/** Server agent + fuzzy search over 100 pre-generated arts (typed input only). */
+/** Server agent + fuzzy search over pre-generated arts (typed input only). */
 async function lookupPresetArtSmart(raw) {
   const userLabel = String(raw || '').trim();
   if (!userLabel) return null;
@@ -2357,7 +2357,7 @@ async function lookupPresetArtSmart(raw) {
 }
 
 /**
- * Typed item name: search 100 pre-generated arts (agent + fuzzy), then six presets, else random default.
+ * Typed item name: search pre-generated arts (agent + fuzzy), then six presets, else random default.
  * @param {string} raw
  */
 async function resolveGiftItemFromInput(raw) {

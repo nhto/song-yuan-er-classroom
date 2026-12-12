@@ -29,9 +29,10 @@ export async function agentPickPresetArt100(userLabel) {
   if (!q || !openRouterQuatrainEnabled()) return null;
 
   const catalog = PRESET_GIFT_ART_ITEMS.map((i) => `${i.index}. ${i.name}`).join('\n');
+  const maxIndex = PRESET_GIFT_ART_ITEMS.reduce((m, i) => Math.max(m, i.index), 0);
   const raw = await openRouterChat({
     system:
-      '你是離別贈言課堂的插圖配對助手。學生輸入一件離別信物名稱，請從預製古風水彩插圖清單（100 項）中選最貼切的一項。\n' +
+      `你是離別贈言課堂的插圖配對助手。學生輸入一件離別信物名稱，請從預製古風水彩插圖清單（${PRESET_GIFT_ART_ITEMS.length} 項）中選最貼切的一項。\n` +
       '規則：只選清單內存在的項目；若輸入太抽象、與任何項都明顯無關，則 index 為 null。\n' +
       '只輸出 JSON：{"index": number|null, "fit": "good"|"none"}',
     user: `學生輸入：${q}\n\n清單：\n${catalog}`,
@@ -41,7 +42,7 @@ export async function agentPickPresetArt100(userLabel) {
 
   const parsed = extractJsonObject(raw);
   const index = parsed && parsed.fit === 'good' ? Number(parsed.index) : NaN;
-  if (!Number.isFinite(index) || index < 1 || index > 100) return null;
+  if (!Number.isFinite(index) || index < 1 || index > maxIndex) return null;
 
   const item = PRESET_GIFT_ART_ITEMS.find((i) => i.index === index);
   if (!item) return null;

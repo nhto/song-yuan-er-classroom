@@ -1,5 +1,5 @@
 /**
- * Pre-generated 古風水彩 farewell-item catalog (100).
+ * Pre-generated 古風水彩 farewell-item catalog (100 + 40 cartoon/IP).
  * Reads the same manifest served under /legacy/assets/preset-gifts/.
  */
 import { readFileSync } from 'node:fs';
@@ -17,12 +17,61 @@ const manifest = JSON.parse(
   readFileSync(path.join(PRESET_GIFT_ART_DIR, 'manifest.json'), 'utf8'),
 );
 
-/** @type {{ index: number, name: string, filename: string, slug: string }[]} */
+/** @type {{ index: number, name: string, filename: string, slug: string, english?: string, aliases?: string[], series?: string }[]} */
 export const PRESET_GIFT_ART_ITEMS = manifest.items;
 
+/**
+ * Expand listed name + english + aliases for lookup keys.
+ * Slash / parentheses parts become aliases (e.g. 糖果/糖 → 糖果, 糖).
+ * @param {{ name: string, english?: string, aliases?: string[] }} item
+ * @returns {string[]}
+ */
+export function expandPresetArtKeys(item) {
+  const keys = [];
+  const seen = new Set();
+  const add = (raw) => {
+    const k = String(raw || '').trim();
+    if (!k || seen.has(k)) return;
+    seen.add(k);
+    keys.push(k);
+  };
+
+  const name = String(item?.name || '').trim();
+  add(name);
+
+  if (name.includes('/')) {
+    for (const part of name.split('/')) add(part);
+  }
+
+  const paren = name.match(/^(.+?)[（(](.+?)[）)]$/);
+  if (paren) {
+    add(paren[1]);
+    for (const part of paren[2].split(/[、,，/]/)) add(part);
+  }
+
+  if (item?.english) add(item.english);
+  if (Array.isArray(item?.aliases)) {
+    for (const a of item.aliases) add(a);
+  }
+
+  return keys;
+}
+
 const BY_NAME = Object.create(null);
+
+function registerPresetKey(key, item) {
+  const k = String(key || '').trim();
+  if (!k) return;
+  // Existing entries win when a typed name matches both catalogs.
+  if (!BY_NAME[k]) BY_NAME[k] = item;
+  const lower = k.toLowerCase();
+  if (lower !== k && !BY_NAME[lower]) BY_NAME[lower] = item;
+}
+
 for (const item of PRESET_GIFT_ART_ITEMS) {
-  BY_NAME[item.name] = item;
+  for (const key of expandPresetArtKeys(item)) {
+    registerPresetKey(key, item);
+  }
 }
 
 export function toPresetArtUrl(item) {
@@ -99,20 +148,21 @@ export function scorePresetArtMatch(query, item) {
 }
 
 /**
- * Exact Chinese-name match (trim whitespace). Used before classroom six-preset aliases.
+ * Exact listed-name / alias / English match (trim whitespace; English case-insensitive).
+ * Used before classroom six-preset aliases.
  * @param {string} raw
  * @returns {{ index: number, name: string, filename: string, slug: string, url: string } | null}
  */
 export function findPresetArt100(raw) {
   const t = String(raw || '').trim();
   if (!t) return null;
-  const hit = BY_NAME[t];
+  const hit = BY_NAME[t] || BY_NAME[t.toLowerCase()];
   if (!hit) return null;
   return presetArtResult(hit);
 }
 
 /**
- * Fuzzy / alias search in the 100 pre-generated arts.
+ * Fuzzy / alias search in the pre-generated arts.
  * @param {string} raw
  * @param {{ minScore?: number }} [opts]
  */
