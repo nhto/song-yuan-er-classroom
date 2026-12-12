@@ -62,7 +62,7 @@ export function openRouterTextModel() {
 
 export function openRouterImageModel() {
   return String(
-    process.env.OPENROUTER_IMAGE_MODEL || 'bytedance-seed/seedream-5-5',
+    process.env.OPENROUTER_IMAGE_MODEL || 'recraft/recraft-v4.1-flash-v2',
   ).trim();
 }
 

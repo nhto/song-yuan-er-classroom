@@ -30,7 +30,7 @@ services:
       - key: OPENROUTER_TEXT_MODEL
         value: deepseek/deepseek-v4.1-flash-1017
       - key: OPENROUTER_IMAGE_MODEL
-        value: bytedance-seed/seedream-5-5
+        value: recraft/recraft-v4.1-flash-v2
       - key: PUBLIC_URL
         value: https://song-yuan-er-classroom.onrender.com
       - key: OPENROUTER_HTTP_REFERER

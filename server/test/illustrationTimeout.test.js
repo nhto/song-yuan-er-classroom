@@ -40,7 +40,7 @@ describe('illustration timeout / hang recovery', () => {
     delete process.env.CLASSROOM_AI_BASE;
     delete process.env.CLASSROOM_AI_SERVICE_TOKEN;
     process.env.OPENROUTER_API_KEY = 'test-key';
-    process.env.OPENROUTER_IMAGE_MODEL = 'bytedance-seed/seedream-5-5';
+    process.env.OPENROUTER_IMAGE_MODEL = 'recraft/recraft-v4.1-flash-v2';
     process.env.OPENROUTER_IMAGE_TIMEOUT_MS = '400';
     process.env.IMAGE_DOWNLOAD_TIMEOUT_MS = '400';
 

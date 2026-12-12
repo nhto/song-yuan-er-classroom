@@ -104,7 +104,7 @@ export function Panel6() {
             </div>
 
             <div id="giftStep2" className="hidden">
-              <div className="mt-4">
+              <div className="relative mt-4" id="giftStep2Body">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[18px] text-[#8a7a62]">
                     輸入一件代表離別的物品（例如：柳、酒、行李箱，或你自己想到的信物），按「用這個物品」確認。
@@ -131,6 +131,23 @@ export function Panel6() {
                   </button>
                 </div>
                 <div id="itemInfo" className="hidden mt-3 card-soft px-4 py-3" />
+                <div
+                  id="giftArtLoadingOverlay"
+                  className="gift-art-overlay hidden"
+                  role="status"
+                  aria-live="polite"
+                  aria-busy="true"
+                >
+                  <div className="gift-art-overlay-card">
+                    <div className="gift-art-overlay-spinner" aria-hidden="true" />
+                    <p id="giftArtLoadingTitle" className="gift-art-overlay-title">
+                      AI 正在繪製古風水彩插圖…
+                    </p>
+                    <p id="giftArtLoadingSub" className="gift-art-overlay-sub">
+                      約 15–40 秒，請稍候不要關閉此頁
+                    </p>
+                  </div>
+                </div>
               </div>
 
               <div className="mt-5 flex flex-wrap gap-2.5">

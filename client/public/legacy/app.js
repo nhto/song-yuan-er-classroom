@@ -259,7 +259,8 @@ function classroomAiAuth() {
   return null;
 }
 
-function setGiftIllustrationLoading(on) {
+function setGiftIllustrationLoading(on, labels) {
+  labels = labels || {};
   state.giftArtLoading = !!on;
   document.body.classList.toggle('gift-art-loading', state.giftArtLoading);
   const customBtn = $('#btnItemCustom');
@@ -267,10 +268,18 @@ function setGiftIllustrationLoading(on) {
     customBtn.disabled = state.giftArtLoading || giftFormLocked();
     customBtn.setAttribute('aria-busy', state.giftArtLoading ? 'true' : 'false');
   }
-  const pickBtn = $('#btnItemPick');
-  if (pickBtn) pickBtn.disabled = state.giftArtLoading || giftFormLocked();
+  const itemInput = $('#itemCustom');
+  if (itemInput) itemInput.disabled = state.giftArtLoading || giftFormLocked();
+  const n2 = $('#btnGiftStepNext2');
+  if (n2 && state.giftArtLoading) n2.disabled = true;
   const step2 = $('#giftStep2');
   if (step2) step2.setAttribute('aria-busy', state.giftArtLoading ? 'true' : 'false');
+  const overlay = $('#giftArtLoadingOverlay');
+  if (overlay) overlay.classList.toggle('hidden', !state.giftArtLoading);
+  const titleEl = $('#giftArtLoadingTitle');
+  const subEl = $('#giftArtLoadingSub');
+  if (titleEl && labels.title) titleEl.textContent = labels.title;
+  if (subEl && labels.sub) subEl.textContent = labels.sub;
 }
 
 function preloadGiftImage(src, timeoutMs) {
@@ -290,7 +299,7 @@ async function resolveGiftArtUrl(remoteUrl, itemName) {
   const fallback = makeCustomArt(itemName);
   if (!remoteUrl) return fallback;
   // Keep preload short: if /uploads is slow or returns HTML, fall back instead of spinning.
-  const ok = await preloadGiftImage(remoteUrl, 20000);
+  const ok = await preloadGiftImage(remoteUrl, 45000);
   return ok ? remoteUrl : fallback;
 }
 
@@ -310,15 +319,18 @@ async function confirmStudentGiftItem(itemName) {
   const name = String(itemName || '').trim();
   if (!name) return { ok: false };
   const preset = findPresetGiftItem(name);
-  setGiftIllustrationLoading(true);
-  state.itemCustomName = preset ? preset.name : name;
-
   if (preset) {
+    setGiftIllustrationLoading(true, {
+      title: '正在載入課堂古風插圖…',
+      sub: '已認得這件信物，馬上就好',
+    });
+    state.itemCustomName = preset.name;
     state.itemPick = preset.k;
     state.itemChosen = preset.k;
     const art = makeCustomArt(preset.name);
     state.artUrl = art;
     state.customArt = art;
+    await preloadGiftImage(art, 8000);
     setGiftIllustrationLoading(false);
     renderItems();
     renderItemInfo();
@@ -327,8 +339,14 @@ async function confirmStudentGiftItem(itemName) {
   }
 
   state.itemPick = 'custom';
-  state.itemChosen = 'custom';
-  state.customArt = makeCustomArt(name);
+  state.itemCustomName = name;
+  state.itemChosen = null;
+  state.artUrl = '';
+  state.customArt = '';
+  setGiftIllustrationLoading(true, {
+    title: 'AI 正在為「' + name + '」繪製古風水彩插圖…',
+    sub: '約 15–40 秒，請稍候不要關閉此頁',
+  });
   renderItems();
   renderItemInfo();
   let remote = null;
@@ -337,15 +355,28 @@ async function confirmStudentGiftItem(itemName) {
   } catch (_) {
     remote = null;
   }
+  if (!remote) {
+    setGiftIllustrationLoading(false);
+    renderItemInfo();
+    syncGiftStepNav();
+    return { ok: false, fromAi: false, preset: false };
+  }
   const art = await resolveGiftArtUrl(remote, name);
-  const fromAi = Boolean(remote && art === remote);
+  const fromAi = art === remote;
+  if (!fromAi) {
+    setGiftIllustrationLoading(false);
+    renderItemInfo();
+    syncGiftStepNav();
+    return { ok: false, fromAi: false, preset: false };
+  }
+  state.itemChosen = 'custom';
   state.artUrl = art;
   state.customArt = art;
   setGiftIllustrationLoading(false);
   renderItems();
   renderItemInfo();
   syncGiftStepNav();
-  return { ok: true, art, fromAi, preset: false };
+  return { ok: true, art, fromAi: true, preset: false };
 }
 
 /** 呼叫 AI 插圖；失敗或 feature flag 關閉時回傳 null（呼叫端用 makeCustomArt） */
@@ -2039,7 +2070,7 @@ function renderItems() {
 function renderItemInfo() {
   const box = $('#itemInfo');
   if (!box) return;
-  if (!state.itemChosen && !state.giftArtLoading) {
+  if (state.giftArtLoading || !state.itemChosen) {
     box.classList.add('hidden');
     box.innerHTML = '';
     return;
@@ -2078,13 +2109,8 @@ function renderItemInfo() {
   }
   box.classList.remove('hidden');
   const imgSrc = it.img || makeCustomArt(it.name);
-  const artWrap = state.giftArtLoading
-    ? '<div class="card-art gift-art-busy shrink-0" style="flex:0 0 74px; height:74px;">' +
-        giftArtImgTag(imgSrc, it.name + ' 古風水彩插圖', it.name) +
-        '<div class="gift-art-loading" aria-hidden="true"><span></span><span></span><span></span></div>' +
-      '</div>'
-    : '<div class="card-art shrink-0" style="flex:0 0 74px; height:74px;">' +
-        giftArtImgTag(imgSrc, it.name + ' 古風水彩插圖', it.name) + '</div>';
+  const artWrap = '<div class="card-art shrink-0" style="flex:0 0 74px; height:74px;">' +
+      giftArtImgTag(imgSrc, it.name + ' 古風水彩插圖', it.name) + '</div>';
   box.innerHTML = '<div class="flex flex-wrap gap-3.5 items-start">' +
       artWrap +
       '<div class="flex-1 min-w-[200px]">' +
@@ -2859,14 +2885,19 @@ async function handleItemCustomClick() {
   const preset = findPresetGiftItem(v);
   toast(preset ? '正在載入課堂信物插圖…' : '正在生成古風水彩插圖…');
   const result = await confirmStudentGiftItem(v);
-  if (!result.ok) return;
+  if (!result.ok) {
+    if (!result.preset) {
+      toast(classroomAiAuth()
+        ? 'AI 插圖暫時無法生成，請稍後再按「用這個物品」'
+        : '請先加入課堂後再生成插圖');
+    }
+    return;
+  }
   addScore(1, '離別信物 +1 ★');
   if (result.preset) {
     toast('已選定課堂信物：' + (chosenItem() ? chosenItem().name : v));
   } else if (result.fromAi) {
     toast('已用 AI 為「' + v + '」生成古風水彩插圖');
-  } else if (classroomAiAuth()) {
-    toast('已改用課堂插圖顯示「' + v + '」（AI 暫不可用）');
   } else {
     toast('已選定「' + v + '」');
   }
