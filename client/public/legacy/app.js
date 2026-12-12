@@ -205,14 +205,26 @@ async function classroomFetchJson(path, opts) {
   const auth = classroomSessionAuth();
   const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
   if (auth) headers.Authorization = 'Bearer ' + auth.token;
-  const res = await fetch(path, {
-    method: opts.method || 'GET',
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-  });
-  let data = null;
-  try { data = await res.json(); } catch (_) { data = {}; }
-  return { ok: res.ok, status: res.status, data };
+  const controller = opts.timeoutMs ? new AbortController() : null;
+  const timer = controller ? setTimeout(function () { controller.abort(); }, opts.timeoutMs) : null;
+  try {
+    const res = await fetch(path, {
+      method: opts.method || 'GET',
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: controller ? controller.signal : undefined,
+    });
+    let data = null;
+    try { data = await res.json(); } catch (_) { data = {}; }
+    return { ok: res.ok, status: res.status, data };
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      return { ok: false, status: 504, data: { error: 'ai_timeout', fallback: true } };
+    }
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 function giftFormLocked() {
@@ -277,7 +289,8 @@ function preloadGiftImage(src, timeoutMs) {
 async function resolveGiftArtUrl(remoteUrl, itemName) {
   const fallback = makeCustomArt(itemName);
   if (!remoteUrl) return fallback;
-  const ok = await preloadGiftImage(remoteUrl, 90000);
+  // Keep preload short: if /uploads is slow or returns HTML, fall back instead of spinning.
+  const ok = await preloadGiftImage(remoteUrl, 20000);
   return ok ? remoteUrl : fallback;
 }
 
@@ -305,19 +318,24 @@ async function generateGiftArtForItem(itemName, opts) {
     renderItemInfo();
   }
   let remote = null;
+  let art = makeCustomArt(itemName);
+  let fromAi = false;
   try {
-    remote = await requestItemIllustration(itemName);
-  } catch (_) {
-    remote = null;
+    try {
+      remote = await requestItemIllustration(itemName);
+    } catch (_) {
+      remote = null;
+    }
+    art = await resolveGiftArtUrl(remote, itemName);
+    fromAi = Boolean(remote && art === remote);
+    state.artUrl = art;
+    if (opts.customPick) state.customArt = art;
+  } finally {
+    setGiftIllustrationLoading(false);
+    renderItems();
+    renderItemInfo();
+    syncGiftStepNav();
   }
-  const art = await resolveGiftArtUrl(remote, itemName);
-  const fromAi = Boolean(remote && art === remote);
-  state.artUrl = art;
-  if (opts.customPick) state.customArt = art;
-  setGiftIllustrationLoading(false);
-  renderItems();
-  renderItemInfo();
-  syncGiftStepNav();
   return { art, fromAi };
 }
 
@@ -326,8 +344,10 @@ async function requestItemIllustration(itemName) {
   const auth = classroomAiAuth();
   if (!auth) return null;
   try {
+    // Must outlive server OpenRouter timeout (~55s) + persist download, but never hang forever.
     const { ok, status, data } = await classroomFetchJson('/api/ai/item-illustration', {
       method: 'POST',
+      timeoutMs: 75000,
       body: {
         sessionId: auth.sessionId,
         studentId: auth.displayId,
@@ -339,6 +359,7 @@ async function requestItemIllustration(itemName) {
       toast('本堂課插圖生成次數已用完，改用課堂插圖');
       return null;
     }
+    if (status === 504 || data.error === 'ai_timeout') return null;
     if (status === 403 || status === 401) return null;
     if (!ok || data.fallback || !data.imageUrl) return null;
     return data.imageUrl;

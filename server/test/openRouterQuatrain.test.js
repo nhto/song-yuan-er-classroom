@@ -48,8 +48,11 @@ describe('OpenRouter quatrain (Express)', () => {
       if (String(url).includes('openrouter.ai')) {
         const body = init?.body ? JSON.parse(String(init.body)) : {};
         if (String(url).includes('/images')) {
+          // Prefer url-shaped payloads (production requests response_format=url).
           return new Response(
-            JSON.stringify({ data: [{ b64_json: tinyPngB64 }] }),
+            JSON.stringify({
+              data: [{ url: `data:image/png;base64,${tinyPngB64}`, media_type: 'image/png' }],
+            }),
             { status: 200, headers: { 'content-type': 'application/json' } },
           );
         }

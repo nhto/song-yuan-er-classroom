@@ -76,9 +76,10 @@ router.post('/item-illustration', requireStudentOrLocalOpenRouterAi, async (req,
           provider: 'openrouter',
         });
       } catch (err) {
-        console.error('openrouter illustration failed', err);
-        res.status(502).json({
-          error: 'ai_failed',
+        console.error('openrouter illustration failed', err?.code || err?.status, err?.message || err);
+        const timedOut = err?.code === 'ai_timeout' || err?.status === 504;
+        res.status(timedOut ? 504 : 502).json({
+          error: timedOut ? 'ai_timeout' : 'ai_failed',
           fallback: true,
           message: String(err?.message || err),
         });
