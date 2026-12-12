@@ -36,10 +36,12 @@ const state = {
   structOpen: new Set(),
   cardMade: false,
   cardOriginal: '',
+  giftSubmitted: false,
   itemPick: null,
   itemChosen: null,
   itemCustomName: '',
   customArt: '',
+  artUrl: '',
   poem: null,
   poemAI: null,
   poemKeys: [],
@@ -130,6 +132,122 @@ function classroomEmitResponse(type, payload, panel) {
     panel: typeof panel === 'number' ? panel : state.panel,
     payload: payload || {},
   });
+}
+
+/* ---------- P2：同源 Express 代理 → Cloudflare Workers AI / 贈言 ---------- */
+function classroomSessionAuth() {
+  try {
+    const sessionId = sessionStorage.getItem('classroom.sessionId');
+    const studentToken = sessionStorage.getItem('classroom.studentToken');
+    const teacherToken = sessionStorage.getItem('classroom.teacherToken');
+    const token = studentToken || teacherToken;
+    if (!sessionId || !token) return null;
+    return {
+      sessionId,
+      token,
+      role: studentToken ? 'student' : 'teacher',
+      displayId: sessionStorage.getItem('classroom.displayId') || '',
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+async function classroomFetchJson(path, opts) {
+  opts = opts || {};
+  const auth = classroomSessionAuth();
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+  if (auth) headers.Authorization = 'Bearer ' + auth.token;
+  const res = await fetch(path, {
+    method: opts.method || 'GET',
+    headers,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+  });
+  let data = null;
+  try { data = await res.json(); } catch (_) { data = {}; }
+  return { ok: res.ok, status: res.status, data };
+}
+
+function giftFormLocked() {
+  return !!state.giftSubmitted;
+}
+
+function setGiftFormLocked(locked) {
+  state.giftSubmitted = !!locked;
+  ['cardTo', 'cardFrom', 'cardText', 'itemCustom', 'btnItemCustom', 'btnPolish', 'btnPoem', 'btnPoemAgain', 'btnCardMake', 'btnCardPost']
+    .forEach(id => {
+      const el = $('#' + id);
+      if (el) el.disabled = !!locked;
+    });
+  $all('#itemPick .gift-item').forEach(b => {
+    if (locked) b.setAttribute('aria-disabled', 'true');
+    else b.removeAttribute('aria-disabled');
+  });
+}
+
+/** 呼叫 AI 插圖；失敗或 feature flag 關閉時回傳 null（呼叫端用 makeCustomArt） */
+async function requestItemIllustration(itemName) {
+  const auth = classroomSessionAuth();
+  if (!auth || auth.role !== 'student') return null;
+  try {
+    const { ok, status, data } = await classroomFetchJson('/api/ai/item-illustration', {
+      method: 'POST',
+      body: {
+        sessionId: auth.sessionId,
+        studentId: auth.displayId,
+        itemName,
+        style: 'guofeng_watercolor_picturebook',
+      },
+    });
+    if (status === 429) {
+      toast('本堂課插圖生成次數已用完，改用課堂插圖');
+      return null;
+    }
+    if (!ok || data.fallback || !data.imageUrl) return null;
+    return data.imageUrl;
+  } catch (_) {
+    return null;
+  }
+}
+
+/** 呼叫 AI 七言；失敗時回傳 null（呼叫端用 genPoemLines） */
+async function requestQuatrainLines() {
+  const auth = classroomSessionAuth();
+  if (!auth || auth.role !== 'student') return null;
+  const item = chosenItem();
+  const message = (state.cardOriginal || ($('#cardText') && $('#cardText').value) || '').trim();
+  const itemName = item && item.name ? item.name : (state.itemCustomName || '');
+  if (!message || !itemName) return null;
+  try {
+    const { ok, status, data } = await classroomFetchJson('/api/ai/quatrain', {
+      method: 'POST',
+      body: {
+        message,
+        itemName,
+        toName: ($('#cardTo') && $('#cardTo').value) || '',
+        reference: '送元二使安西',
+      },
+    });
+    if (status === 429) {
+      toast('本堂課詩句生成次數已用完，改用模板詩');
+      return null;
+    }
+    if (!ok || data.fallback || !Array.isArray(data.lines) || data.lines.length < 4) return null;
+    if (Array.isArray(data.keywords)) state.poemKeys = data.keywords;
+    return data.lines.slice(0, 4);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function submitGiftCardToServer(payload) {
+  const auth = classroomSessionAuth();
+  if (!auth || auth.role !== 'student') return { skipped: true };
+  const { ok, status, data } = await classroomFetchJson(
+    '/api/sessions/' + encodeURIComponent(auth.sessionId) + '/gift-cards',
+    { method: 'POST', body: payload },
+  );
+  return { ok, status, data };
 }
 
 $all('[data-tab]').forEach(b => b.addEventListener('click', () => {
@@ -1506,11 +1624,11 @@ function pickOne(a) { return a[Math.floor(Math.random() * a.length)]; }
 function chosenItem() {
   if (!state.itemChosen) return null;
   if (state.itemChosen === 'custom') {
-    return { k: 'custom', name: state.itemCustomName || '自訂信物', img: state.customArt || '' };
+    return { k: 'custom', name: state.itemCustomName || '自訂信物', img: state.artUrl || state.customArt || '' };
   }
   const it = ITEMS.find(x => x.k === state.itemChosen) || null;
   if (!it) return null;
-  return { k: it.k, name: it.name, era: it.era, img: makeCustomArt(it.name) };
+  return { k: it.k, name: it.name, era: it.era, img: state.artUrl || makeCustomArt(it.name) };
 }
 
 /* 點卡片後，把解釋框帶到眼前，不必自己往下找 */
@@ -1591,9 +1709,20 @@ function renderItemInfo() {
         '</div>' +
       '</div>' +
     '</div>';
-  $('#btnItemPick').addEventListener('click', () => {
+  $('#btnItemPick').addEventListener('click', async () => {
+    if (giftFormLocked()) { toast('已提交，無法再換信物'); return; }
     if (state.itemChosen === state.itemPick) { toast('這件已經是代表物品了'); return; }
     state.itemChosen = state.itemPick;
+    const c0 = chosenItem();
+    if (c0 && c0.name && state.itemChosen !== 'custom') {
+      toast('正在生成古風水彩插圖…');
+      let art = null;
+      try { art = await requestItemIllustration(c0.name); } catch (_) { art = null; }
+      state.artUrl = art || makeCustomArt(c0.name);
+      if (!art && classroomSessionAuth() && classroomSessionAuth().role === 'student') {
+        toast('已改用課堂插圖（網路或 AI 暫不可用）');
+      }
+    }
     renderItems(); renderItemInfo();
     addScore(1, '選定離別信物 +1 ★');
     const c = chosenItem();
@@ -2083,14 +2212,27 @@ function poemNote(lines) {
   return '首兩句寫景敘別——「' + lines[0] + '」「' + lines[1] + '」，把眼前所見寫下來；後兩句轉入叮嚀祝願——「' +
     lines[2] + '」「' + lines[3] + '」' + keyTxt + '。跟《送元二使安西》一樣先寫景、再說心裏話，用詞淺白，重在把心意說清楚。';
 }
-/* 生成一首新詩，並留住 AI 原句以便還原 */
-function makePoem() {
-  const lines = genPoemLines();
+/* 生成一首新詩，並留住 AI 原句以便還原（優先 Workers AI，失敗用 genPoemLines 兜底） */
+async function makePoem() {
+  let lines = null;
+  let fromAi = false;
+  try {
+    lines = await requestQuatrainLines();
+    if (lines && lines.length === 4) fromAi = true;
+  } catch (_) {
+    lines = null;
+  }
+  if (!lines) {
+    lines = genPoemLines();
+    if (classroomSessionAuth() && classroomSessionAuth().role === 'student') {
+      toast('已改用課堂模板詩（網路或 AI 暫不可用）');
+    }
+  }
   state.poem = lines.slice();
   state.poemAI = lines.slice();
   renderPoem();
   if (state.cardMade) $('#cardPreview').innerHTML = buildCardHtml(false);
-  return lines;
+  return { lines, fromAi };
 }
 function updatePoemCount(box, i, v) {
   const c = box.querySelector('.ps-cnt[data-c="' + i + '"]');
@@ -2215,56 +2357,102 @@ function buildCardHtml(compact) {
   h += '</div></div>';
   return h;
 }
-function ensureCardReady() {
+async function ensureCardReady() {
+  if (giftFormLocked()) { toast('你已提交過贈言卡，本堂課不可再改'); return false; }
   const raw = (state.cardOriginal || $('#cardText').value || '').trim();
   if (!raw) { toast('請先寫下你的贈言'); $('#cardText').focus(); return false; }
   if (!state.itemChosen) { toast('先在上面選一件代表離別的信物，贈言卡才有底紋與插圖'); return false; }
-  if (!state.poem || !state.poem.length) makePoem();
+  if (!state.poem || !state.poem.length) await makePoem();
   return true;
 }
-$('#btnCardMake').addEventListener('click', () => {
-  if (!ensureCardReady()) return;
+$('#btnCardMake').addEventListener('click', async () => {
+  if (!(await ensureCardReady())) return;
   $('#cardPreview').innerHTML = buildCardHtml(false);
   state.cardMade = true;
   const tip = $('#cardPreviewTip'); if (tip) tip.style.display = 'none';
   addScore(2, '贈言卡完成 +2 ★');
 });
-$('#btnCardPost').addEventListener('click', () => {
+$('#btnCardPost').addEventListener('click', async () => {
   if (!classroomRequireGate('gift_card')) return;
-  if (!ensureCardReady()) return;
+  if (giftFormLocked()) { toast('你已提交過贈言卡'); return; }
+  if (!(await ensureCardReady())) return;
   const toName = ($('#cardTo') && $('#cardTo').value) || '';
   const fromName = ($('#cardFrom') && $('#cardFrom').value) || '';
   const message = (state.cardOriginal || ($('#cardText') && $('#cardText').value) || '').trim();
-  const item = state.itemChosen;
+  const item = chosenItem();
+  const itemName = item && item.name ? item.name : (state.itemCustomName || '');
+  const artUrl = state.artUrl || (item && item.img) || state.customArt || '';
+  const poemLines = state.poem ? state.poem.slice() : [];
+  const htmlSnapshot = buildCardHtml(true);
+
+  const auth = classroomSessionAuth();
+  if (auth && auth.role === 'student') {
+    const result = await submitGiftCardToServer({
+      toName,
+      fromName,
+      message,
+      itemName,
+      artUrl,
+      poemLines,
+      htmlSnapshot,
+    });
+    if (result.status === 409 || (result.data && result.data.error === 'already_submitted')) {
+      setGiftFormLocked(true);
+      toast('每位學生只能提交一張贈言卡');
+      return;
+    }
+    if (!result.skipped && !result.ok) {
+      toast('提交失敗，請再試一次（' + ((result.data && result.data.error) || result.status) + '）');
+      return;
+    }
+  }
+
   classroomEmitResponse('gift_card', {
     toName,
     fromName,
     message,
-    itemName: item && item.name ? item.name : state.itemCustomName || '',
-    poemLines: state.poem ? state.poem.slice() : [],
+    itemName,
+    poemLines,
+    artUrl,
   }, 6);
-  pushWall('card', buildCardHtml(true));
+  pushWall('card', htmlSnapshot);
+  setGiftFormLocked(true);
   addScore(1, '已貼上共享牆 +1 ★');
-  toast('你的贈言卡已貼上共享牆');
+  toast('你的贈言卡已提交（本堂課僅一次）');
 });
-$('#btnPoem').addEventListener('click', () => {
+$('#btnPoem').addEventListener('click', async () => {
+  if (giftFormLocked()) { toast('已提交，無法再改詩'); return; }
   const raw = (state.cardOriginal || $('#cardText').value || '').trim();
   if (!raw) { toast('先寫下你的贈言，再讓 AI 為你寫詩'); $('#cardText').focus(); return; }
   if (!state.itemChosen) { toast('先選一件代表物品，AI 才能依它寫詩'); return; }
-  makePoem();
+  toast('正在起草七言絕句…');
+  const result = await makePoem();
   addScore(2, 'AI 七言絕句生成 +2 ★');
-  toast('詩已依你的物品與贈言起草，可逐句修改');
+  toast(result.fromAi ? '詩已依你的物品與贈言起草，可逐句修改' : '已用模板詩起草，可逐句修改');
 });
-$('#btnPoemAgain').addEventListener('click', () => {
+$('#btnPoemAgain').addEventListener('click', async () => {
+  if (giftFormLocked()) { toast('已提交，無法再改詩'); return; }
   if (!state.poem) { toast('先按「依物品與贈言生成七言絕句」'); return; }
-  makePoem();
+  toast('正在換一首…');
+  await makePoem();
   toast('換了一首，看看哪首更合你的心意');
 });
-$('#btnItemCustom').addEventListener('click', () => {
+$('#btnItemCustom').addEventListener('click', async () => {
+  if (giftFormLocked()) { toast('已提交，無法再換信物'); return; }
   const v = $('#itemCustom').value.trim();
   if (!v) { toast('請先輸入物品名稱'); $('#itemCustom').focus(); return; }
   state.itemCustomName = v;
-  state.customArt = makeCustomArt(v);
+  toast('正在生成古風水彩插圖…');
+  let art = null;
+  try { art = await requestItemIllustration(v); } catch (_) { art = null; }
+  if (!art) {
+    art = makeCustomArt(v);
+    if (classroomSessionAuth() && classroomSessionAuth().role === 'student') {
+      toast('已改用課堂插圖（網路或 AI 暫不可用）');
+    }
+  }
+  state.customArt = art;
+  state.artUrl = art;
   state.itemChosen = 'custom';
   state.itemPick = 'custom';
   renderItems(); renderItemInfo();
@@ -2464,8 +2652,11 @@ $('#btnReset').addEventListener('click', () => {
   state.moodOpen = new Set(); state.cupStep = 0; state.structOpen = new Set();
   state.cardMade = false;
   state.cardOriginal = '';
+  state.giftSubmitted = false;
+  state.artUrl = '';
   state.itemPick = null; state.itemChosen = null; state.itemCustomName = ''; state.customArt = '';
   state.poem = null; state.poemAI = null; state.poemKeys = [];
+  setGiftFormLocked(false);
   state.mapOpen = new Set(); state.mapLeaves = new Set(); state.mapBase = 0; state.mapSel = null;
   ['#askInput', '#cardTo', '#cardFrom', '#cardText', '#itemCustom', '#gap1', '#gap2'].forEach(s => { if ($(s)) $(s).value = ''; });
   $('#polishBox').classList.add('hidden');

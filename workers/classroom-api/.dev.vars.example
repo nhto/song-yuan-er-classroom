@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `wrangler dev` (do not commit .dev.vars)
+SERVICE_TOKEN=dev-shared-token
+# AI_GATEWAY_ID=
+# FALLBACK_OPENAI_API_KEY=
