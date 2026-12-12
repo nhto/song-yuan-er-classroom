@@ -6,8 +6,8 @@ import { getSessionId, getStudentToken, saveStudentSession } from '../session/se
 export function JoinPage() {
   const { sessionId = '' } = useParams();
   const navigate = useNavigate();
-  const [classLabel, setClassLabel] = useState('');
   const [studentNo, setStudentNo] = useState('');
+  const [classLabel, setClassLabel] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -21,7 +21,12 @@ export function JoinPage() {
       return;
     }
     fetchSessionInfo(sessionId)
-      .then((d) => setInfo(`已有 ${d.studentCount} 位學生加入`))
+      .then((d) => {
+        setClassLabel(d.classLabel || '');
+        setInfo(
+          `班別 ${d.classLabel || '—'} · 已有 ${d.studentCount} 位學生加入`,
+        );
+      })
       .catch(() => setInfo(null));
   }, [sessionId, navigate]);
 
@@ -30,7 +35,7 @@ export function JoinPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await joinSession(sessionId, classLabel.trim(), studentNo.trim());
+      const data = await joinSession(sessionId, studentNo.trim());
       saveStudentSession(data.sessionId, data.studentToken, data.displayId);
       navigate('/student', { replace: true });
     } catch (err) {
@@ -45,18 +50,11 @@ export function JoinPage() {
       <div className="max-w-md mx-auto card p-6 md:p-8">
         <h1 className="display text-[28px] font-bold">加入課堂</h1>
         <p className="text-[18px] text-[#6d6152] mt-2">課堂代碼：{sessionId}</p>
+        {classLabel && (
+          <p className="text-[20px] font-semibold text-[#4a4038] mt-2">班別：{classLabel}</p>
+        )}
         {info && <p className="text-[16px] text-[#8a7a62] mt-1">{info}</p>}
         <form className="mt-6 space-y-4" onSubmit={(e) => void handleSubmit(e)}>
-          <label className="block text-left">
-            <span className="text-[18px] text-[#6d6152]">班別（例如 5A）</span>
-            <input
-              className="mt-1 w-full rounded-xl border border-[rgba(120,96,60,.3)] px-4 py-3 text-[20px]"
-              value={classLabel}
-              onChange={(e) => setClassLabel(e.target.value)}
-              required
-              autoComplete="off"
-            />
-          </label>
           <label className="block text-left">
             <span className="text-[18px] text-[#6d6152]">學號</span>
             <input
@@ -65,6 +63,8 @@ export function JoinPage() {
               onChange={(e) => setStudentNo(e.target.value)}
               required
               autoComplete="off"
+              inputMode="numeric"
+              placeholder="例如 12"
             />
           </label>
           <button type="submit" className="btn btn-primary w-full py-3 text-[20px]" disabled={loading}>

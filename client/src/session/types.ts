@@ -31,6 +31,7 @@ export type SubmitPayload = {
 export type CreateSessionResponse = {
   sessionId: string;
   teacherToken: string;
+  classLabel: string;
   joinUrl: string;
   joinPath: string;
 };

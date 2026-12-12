@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { getSessionId } from '../session/sessionStorage';
+import { getClassLabel, getSessionId } from '../session/sessionStorage';
 
 export function TeacherLessonQrButton() {
   const [open, setOpen] = useState(false);
   const sessionId = getSessionId();
+  const classLabel = getClassLabel();
 
   const joinUrl = useMemo(() => {
     if (!sessionId) return '';
@@ -49,11 +50,16 @@ export function TeacherLessonQrButton() {
               <div className="session-qr-modal__qr-wrap">
                 <QRCodeSVG value={joinUrl} size={240} level="M" />
               </div>
+              {classLabel && (
+                <p className="session-qr-modal__code">
+                  班別：<span className="font-bold">{classLabel}</span>
+                </p>
+              )}
               <p className="session-qr-modal__code">
                 課堂代碼：<span className="font-mono font-bold">{sessionId}</span>
               </p>
               <p className="session-qr-modal__hint">
-                學生也可在首頁或老師頁輸入課堂代碼，再填班別與學號。
+                學生也可在首頁或老師頁輸入課堂代碼，再填學號即可。
               </p>
               <p className="session-qr-modal__url break-all">{joinUrl}</p>
             </div>

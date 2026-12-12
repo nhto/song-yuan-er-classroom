@@ -34,7 +34,7 @@ export function HomePage() {
         <p className="text-[16px] tracking-widest text-[#8a7a62]">Tang Poetry · AI Classroom</p>
         <h1 className="display text-[36px] md:text-[44px] font-bold mt-2">送元二使安西</h1>
         <p className="text-[20px] text-[#6d6152] mt-4 leading-relaxed">
-          選擇身份進入課堂：老師建立課堂並同步關卡；學生掃描 QR 或輸入課堂代碼後填寫班別與學號。
+          選擇身份進入課堂：老師建立課堂時設定班別並同步關卡；學生掃描 QR 或輸入課堂代碼後只需填寫學號。
         </p>
         <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
           <Link to="/teacher" className="btn btn-primary px-6 py-3 text-[20px]">

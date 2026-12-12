@@ -30,11 +30,15 @@ function publicBaseUrl(req) {
   return `${proto}://${host}`;
 }
 
-export function createSession(req) {
+export function createSession(req, classLabel) {
+  const cls = String(classLabel || '').trim();
+  if (!cls) return { error: 'class_label_required' };
+
   const sessionId = crypto.randomBytes(4).toString('hex');
   const teacherToken = crypto.randomBytes(24).toString('hex');
   const session = {
     id: sessionId,
+    classLabel: cls,
     createdAt: Date.now(),
     state: defaultState(),
     students: new Map(),
@@ -44,7 +48,7 @@ export function createSession(req) {
   sessions.set(sessionId, session);
   teacherTokens.set(teacherToken, sessionId);
   const joinUrl = `${publicBaseUrl(req)}/join/${sessionId}`;
-  return { sessionId, teacherToken, joinUrl };
+  return { sessionId, teacherToken, joinUrl, classLabel: cls };
 }
 
 export function getSession(sessionId) {
@@ -76,12 +80,13 @@ export function resolveToken(token) {
   return null;
 }
 
-export function joinSession(sessionId, classLabel, studentNo) {
+export function joinSession(sessionId, studentNo) {
   const session = sessions.get(sessionId);
   if (!session) return { error: 'session_not_found' };
-  const cls = String(classLabel || '').trim();
+  const cls = String(session.classLabel || '').trim();
   const no = String(studentNo || '').trim();
-  if (!cls || !no) return { error: 'invalid_fields' };
+  if (!cls) return { error: 'class_label_not_set' };
+  if (!no) return { error: 'invalid_fields' };
   const studentKey = `${cls}\t${no}`;
   if (session.students.has(studentKey)) {
     return { error: 'duplicate_student' };

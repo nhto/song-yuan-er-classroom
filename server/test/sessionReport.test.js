@@ -15,9 +15,9 @@ const fakeReq = {
 
 describe('session report (P4)', () => {
   it('aggregates students and scores', () => {
-    const { sessionId } = createSession(fakeReq);
-    joinSession(sessionId, '5A', '1');
-    joinSession(sessionId, '5A', '2');
+    const { sessionId } = createSession(fakeReq, '5A');
+    joinSession(sessionId, '1');
+    joinSession(sessionId, '2');
     const s = getSession(sessionId);
     assert.ok(s);
     addStudentScore(s, '5A\t1', 3);

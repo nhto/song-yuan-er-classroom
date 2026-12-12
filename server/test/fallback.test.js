@@ -52,12 +52,15 @@ describe('USE_CLOUDFLARE_AI=0 fallback + gift-card API', () => {
 
     ctx = await listen(app);
 
-    const created = createSession({
-      get: () => null,
-      protocol: 'http',
-    });
+    const created = createSession(
+      {
+        get: () => null,
+        protocol: 'http',
+      },
+      '5A',
+    );
     sessionId = created.sessionId;
-    const joined = joinSession(sessionId, '5A', '12');
+    const joined = joinSession(sessionId, '12');
     studentToken = joined.studentToken;
   });
 
@@ -121,7 +124,7 @@ describe('USE_CLOUDFLARE_AI=0 fallback + gift-card API', () => {
 
   it('enforces illustration quota locally when flag is off', async () => {
     // Fresh student for quota isolation
-    const joined = joinSession(sessionId, '5A', '99');
+    const joined = joinSession(sessionId, '99');
     const token = joined.studentToken;
     const call = () =>
       jsonFetch(`${ctx.base}/api/ai/item-illustration`, {

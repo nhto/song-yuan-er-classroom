@@ -17,10 +17,16 @@ const router = Router();
 router.use('/:sessionId/gift-cards', giftCardsRouter);
 
 router.post('/', (req, res) => {
-  const created = createSession(req);
+  const classLabel = String(req.body?.classLabel || '').trim();
+  const created = createSession(req, classLabel);
+  if (created.error === 'class_label_required') {
+    res.status(400).json({ error: created.error, message: '請設定班別（例如 5A）' });
+    return;
+  }
   res.status(201).json({
     sessionId: created.sessionId,
     teacherToken: created.teacherToken,
+    classLabel: created.classLabel,
     joinUrl: created.joinUrl,
     joinPath: `/join/${created.sessionId}`,
   });
@@ -61,24 +67,29 @@ router.get('/:sessionId', (req, res) => {
   }
   res.json({
     sessionId: session.id,
+    classLabel: session.classLabel || '',
     studentCount: session.students.size,
     state: serializeState(session.state),
   });
 });
 
 router.post('/:sessionId/join', (req, res) => {
-  const { classLabel, studentNo } = req.body || {};
-  const result = joinSession(req.params.sessionId, classLabel, studentNo);
+  const { studentNo } = req.body || {};
+  const result = joinSession(req.params.sessionId, studentNo);
   if (result.error === 'session_not_found') {
     res.status(404).json({ error: result.error });
     return;
   }
+  if (result.error === 'class_label_not_set') {
+    res.status(500).json({ error: result.error, message: '課堂未設定班別' });
+    return;
+  }
   if (result.error === 'invalid_fields') {
-    res.status(400).json({ error: result.error, message: '請填寫班別與學號' });
+    res.status(400).json({ error: result.error, message: '請填寫學號' });
     return;
   }
   if (result.error === 'duplicate_student') {
-    res.status(409).json({ error: result.error, message: '此班別與學號已入班' });
+    res.status(409).json({ error: result.error, message: '此學號已入班' });
     return;
   }
   res.status(201).json({

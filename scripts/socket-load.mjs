@@ -19,7 +19,7 @@ async function json(method, path, body, token) {
   return { status: res.status, data: await res.json() };
 }
 
-const created = await json('POST', '/api/sessions');
+const created = await json('POST', '/api/sessions', { classLabel: 'LT' });
 if (created.status !== 201) {
   console.error('create session failed', created);
   process.exit(1);
@@ -40,7 +40,6 @@ const start = Date.now();
 
 for (let i = 0; i < studentCount; i++) {
   const j = await json('POST', `/api/sessions/${sessionId}/join`, {
-    classLabel: 'LT',
     studentNo: String(i + 1),
   });
   if (j.status !== 201) {
