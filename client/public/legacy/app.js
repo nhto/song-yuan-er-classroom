@@ -314,7 +314,10 @@ function giftArtImgTag(src, alt, fallbackName) {
 }
 
 /**
- * 學生輸入信物：從課堂插圖庫配對最接近的一張（不生圖）。
+ * 學生輸入信物：從課堂／預製插圖庫配對（不呼叫 OpenRouter 生圖）。
+ * 1) 命中 100 張預製古風水彩 → 用該圖
+ * 2) 命中課堂六種信物／別名 → 用 gift-default 插圖
+ * 3) 其餘 → 六張課堂預設插圖中隨機一張
  * @param {string} itemName
  */
 async function confirmStudentGiftItem(itemName) {
@@ -322,10 +325,13 @@ async function confirmStudentGiftItem(itemName) {
   if (!name) return { ok: false };
   const resolved = resolveGiftItemFromInput(name);
   if (!resolved) return { ok: false };
-  setGiftIllustrationLoading(true, {
-    title: '正在配對課堂古風插圖…',
-    sub: '載入課堂預設插圖',
-  });
+  const loading =
+    resolved.matched === 'preset100'
+      ? { title: '正在載入預製古風水彩插圖…', sub: '已配對「' + resolved.displayName + '」' }
+      : resolved.matched === 'preset'
+        ? { title: '正在載入課堂古風插圖…', sub: '已認得這件課堂信物，馬上就好' }
+        : { title: '正在配對課堂古風插圖…', sub: '載入課堂預設插圖' };
+  setGiftIllustrationLoading(true, loading);
   state.itemCustomName = resolved.userLabel;
   state.itemDisplayName = resolved.displayName;
   state.giftMatchNote = resolved.note || '';
@@ -1743,7 +1749,7 @@ if ($('#btnGoNext')) $('#btnGoNext').addEventListener('click', () => {
 ============================================================ */
 const GIFT_STEP_TIPS = {
   1: '第一步：寫下送給誰、署名，以及一至兩句贈言。',
-  2: '第二步：輸入離別信物名稱，按「用這個物品」；命中六種課堂信物用對應插圖，其餘隨機配一張預設插圖。',
+  2: '第二步：輸入離別信物名稱，按「用這個物品」；命中課堂六種或一百件預製清單用對應插圖，其餘從六張預設插圖中隨機配一張。',
   3: '第三步：可請 AI 起草七言絕句，或直接下一步（生成時會自動起草）。',
   4: '第四步：生成預覽，滿意後貼上共享牆提交。',
 };
@@ -2068,7 +2074,9 @@ function renderItemInfo() {
     }
     it = {
       name: state.itemDisplayName || state.itemCustomName || '信物',
-      era: '自訂 · 預設插圖隨機配對',
+      era: state.giftMatchNote && state.giftMatchNote.indexOf('預製') >= 0
+        ? '自訂 · 預製古風水彩'
+        : '自訂 · 預設插圖隨機配對',
       img: state.artUrl || state.customArt,
       points: [
         '這是你自己輸入的物品，它對你和收卡人有著特別的意義。',
@@ -2145,7 +2153,18 @@ function classifyItem(name) {
   return 'generic';
 }
 
+function lookupPresetArt100(raw) {
+  try {
+    if (typeof PresetGiftArt !== 'undefined' && PresetGiftArt && typeof PresetGiftArt.findPresetArt100 === 'function') {
+      return PresetGiftArt.findPresetArt100(raw);
+    }
+  } catch (_) { /* ignore */ }
+  return null;
+}
+
 /**
+ * Prefer the 100 pre-generated images (exact Chinese name) over the six classroom presets
+ * so 車票 / 機票 / 行李箱 get their unique webp. Unmatched names get a random classroom default.
  * @param {string} raw
  * @returns {{ userLabel: string, displayName: string, itemKey: string, art: string, matched: string, note?: string, preset?: object } | null}
  */
@@ -2153,17 +2172,41 @@ function resolveGiftItemFromInput(raw) {
   const userLabel = String(raw || '').trim();
   if (!userLabel) return null;
 
-  const exact = findPresetGiftItem(userLabel);
-  if (exact) {
-    const art = giftItemArt(exact);
+  const art100 = lookupPresetArt100(userLabel);
+  const classroom = findPresetGiftItem(userLabel);
+
+  if (art100) {
+    if (classroom) {
+      return {
+        userLabel,
+        displayName: art100.name,
+        itemKey: classroom.k,
+        art: art100.url,
+        matched: 'preset100',
+        preset: classroom,
+        note: '已配對預製古風水彩插圖「' + art100.name + '」。',
+      };
+    }
     return {
       userLabel,
-      displayName: exact.name,
-      itemKey: exact.k,
+      displayName: art100.name,
+      itemKey: 'custom',
+      art: art100.url,
+      matched: 'preset100',
+      note: '已配對預製古風水彩插圖「' + art100.name + '」。',
+    };
+  }
+
+  if (classroom) {
+    const art = giftItemArt(classroom);
+    return {
+      userLabel,
+      displayName: classroom.name,
+      itemKey: classroom.k,
       art,
       matched: 'preset',
-      preset: exact,
-      note: '已認得課堂信物「' + exact.name + '」。',
+      preset: classroom,
+      note: '已認得課堂信物「' + classroom.name + '」。',
     };
   }
 

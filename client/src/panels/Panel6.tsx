@@ -107,8 +107,8 @@ export function Panel6() {
               <div className="relative mt-4" id="giftStep2Body">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[18px] text-[#8a7a62]">
-                    輸入一件代表離別的物品（例如：柳、酒、行李箱，或你自己想到的信物），按「用這個物品」確認。
-                    六種課堂信物（柳、酒、長亭等）會用對應插圖；其他名稱會從六張預設插圖中隨機配一張。
+                    輸入一件代表離別的物品（例如：柳、酒、行李箱、手寫信），按「用這個物品」確認。
+                    課堂六種信物與一百件預製古風水彩會用對應插圖；其他名稱會從六張預設插圖中隨機配一張。
                   </p>
                   <span className="chip px-3 py-1 text-[16px]" id="itemTally">
                     尚未選擇代表物品

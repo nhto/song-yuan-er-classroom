@@ -8,22 +8,27 @@ declare global {
   }
 }
 
-export async function loadLegacyAppScript(): Promise<void> {
-  window.__CLASSROOM_DEFER_INIT__ = true;
-  await new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector('script[data-legacy-app]');
+function loadLegacyScript(src: string, markerAttr: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector(`script[${markerAttr}]`);
     if (existing) {
       resolve();
       return;
     }
     const script = document.createElement('script');
-    script.src = '/legacy/app.js';
+    script.src = src;
     script.async = false;
-    script.dataset.legacyApp = '1';
+    script.setAttribute(markerAttr, '1');
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Failed to load /legacy/app.js'));
+    script.onerror = () => reject(new Error(`Failed to load ${src}`));
     document.body.appendChild(script);
   });
+}
+
+export async function loadLegacyAppScript(): Promise<void> {
+  window.__CLASSROOM_DEFER_INIT__ = true;
+  await loadLegacyScript('/legacy/presetGiftArt.js', 'data-legacy-preset-art');
+  await loadLegacyScript('/legacy/app.js', 'data-legacy-app');
   window.__classroomInit?.();
 }
 
