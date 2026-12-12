@@ -9,7 +9,7 @@ export function Panel7() {
             <span className="chip px-3 py-1 text-[16px] text-[#6d6152]">3.5 分鐘</span>
           </div>
     
-          <div className="card mm-card p-5 md:p-6">
+          <div className="card mm-card p-5 md:p-6" data-student-interaction="explore">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-[24px] font-bold">師生共建 · 全詩結構圖</p>

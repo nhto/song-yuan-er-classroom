@@ -185,11 +185,24 @@ body.student-session #classroom-mount.student-gate-quiz [data-student-interactio
 body.student-session #classroom-mount.student-gate-match [data-student-interaction='match'],
 body.student-session #classroom-mount.student-gate-match [data-student-interaction='match'] *,
 body.student-session #classroom-mount.student-gate-gift_card [data-student-interaction='gift_card'],
-body.student-session #classroom-mount.student-gate-gift_card [data-student-interaction='gift_card'] *,
-body.student-session #classroom-mount [data-student-interaction='explore'],
-body.student-session #classroom-mount [data-student-interaction='explore'] * {
+body.student-session #classroom-mount.student-gate-gift_card [data-student-interaction='gift_card'] * {
   pointer-events: auto;
   opacity: 1;
+}
+
+/* 探索關卡（朗讀、背景、品析、總結）：允許按鈕與輸入；結構圖未長出的節點仍不可點 */
+body.student-session #classroom-mount [data-student-interaction='explore'] button,
+body.student-session #classroom-mount [data-student-interaction='explore'] input,
+body.student-session #classroom-mount [data-student-interaction='explore'] textarea,
+body.student-session #classroom-mount [data-student-interaction='explore'] select,
+body.student-session #classroom-mount [data-student-interaction='explore'] [role='button'] {
+  pointer-events: auto !important;
+  opacity: 1 !important;
+}
+
+body.student-session #classroom-mount [data-student-interaction='explore'] .mm-node:not(.on),
+body.student-session #classroom-mount [data-student-interaction='explore'] .mm-leaf:not(.on) {
+  pointer-events: none !important;
 }
 
 body.student-session #bgmBar,

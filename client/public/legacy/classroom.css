@@ -259,6 +259,8 @@
     transition:transform .2s, box-shadow .2s;
   }
   .mm-core:hover{ transform:translate(-50%,-50%) translateY(-3px); }
+  button.mm-core{ touch-action:manipulation; }
+  button.mm-node.on{ touch-action:manipulation; }
   .mm-core .mc-1{ display:block; font-size:25px; font-weight:800; letter-spacing:.06em; color:#1f4e8c; }
   .mm-core .mc-2{ display:block; font-size:15px; color:#3f6cb0; margin-top:6px; line-height:1.5; }
   .mm-core.pulse{ animation:mmPulse 1.6s ease-in-out infinite; }
@@ -360,6 +362,7 @@
   .gift-era{ font-size:11.5px; line-height:1.35; color:#8a7a62; }
   .gift-flag{ font-size:11px; line-height:1.4; color:#b3402f; }
   .gift-flag.view{ color:#8a7a62; }
+  .gift-step-divider{border:0;border-top:1px solid rgba(120,96,60,.22);}
   .card-art{ overflow:hidden; border-radius:12px; background:linear-gradient(180deg,#f3ecdd,#e7dcc6); }
   .card-art img{ display:block; width:100%; height:100%; object-fit:cover; }
   /* 贈言卡：以所選信物的插圖輕染卡面作底紋，文字另置上層，不被遮擋 */

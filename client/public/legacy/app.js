@@ -37,6 +37,7 @@ const state = {
   cardMade: false,
   cardOriginal: '',
   giftSubmitted: false,
+  giftStep: 1,
   itemPick: null,
   itemChosen: null,
   itemCustomName: '',
@@ -124,6 +125,7 @@ function goPanel(i, opts) {
   if (typeof handleBgm === 'function') handleBgm(i);
   if (i === 7) $('.panel-in', target).classList.add('stagger');
   if (i === 2) vrPreloadImages();
+  if (i === 6 && typeof showGiftStep === 'function') showGiftStep(state.giftStep || 1);
   if (!opts.fromSync && window.__CLASSROOM_ROLE__ === 'teacher' && window.__classroomBridge && typeof window.__classroomBridge.onPanelChange === 'function') {
     window.__classroomBridge.onPanelChange(i);
   }
@@ -218,7 +220,8 @@ function giftFormLocked() {
 
 function setGiftFormLocked(locked) {
   state.giftSubmitted = !!locked;
-  ['cardTo', 'cardFrom', 'cardText', 'itemCustom', 'btnItemCustom', 'btnPolish', 'btnPoem', 'btnPoemAgain', 'btnCardMake', 'btnCardPost']
+  ['cardTo', 'cardFrom', 'cardText', 'itemCustom', 'btnItemCustom', 'btnPolish', 'btnPoem', 'btnPoemAgain', 'btnCardMake', 'btnCardPost',
+    'btnGiftStepNext1', 'btnGiftStepBack2', 'btnGiftStepNext2', 'btnGiftStepBack3', 'btnGiftStepNext3', 'btnGiftStepBack4']
     .forEach(id => {
       const el = $('#' + id);
       if (el) el.disabled = !!locked;
@@ -1617,6 +1620,79 @@ if ($('#btnGoNext')) $('#btnGoNext').addEventListener('click', () => {
 /* ============================================================
    關卡六 · 贈言卡
 ============================================================ */
+const GIFT_STEP_TIPS = {
+  1: '第一步：寫下送給誰、署名，以及一至兩句贈言。',
+  2: '第二步：點選一件離別信物，並按「選這件作為代表」。',
+  3: '第三步：可請 AI 起草七言絕句，或直接下一步（生成時會自動起草）。',
+  4: '第四步：生成預覽，滿意後貼上共享牆提交。',
+};
+function renderGiftSteps() {
+  const s = state.giftStep || 1;
+  imgStepOn($('#giftStep1Pill'), s === 1, s > 1);
+  imgStepOn($('#giftStep2Pill'), s === 2, s > 2);
+  imgStepOn($('#giftStep3Pill'), s === 3, s > 3);
+  imgStepOn($('#giftStep4Pill'), s === 4, s > 4);
+}
+function syncGiftStepNav() {
+  if (giftFormLocked()) return;
+  const raw = ($('#cardText') && $('#cardText').value || '').trim();
+  const n1 = $('#btnGiftStepNext1');
+  if (n1) n1.disabled = !raw;
+  const n2 = $('#btnGiftStepNext2');
+  if (n2) n2.disabled = !state.itemChosen;
+}
+function showGiftStep(s) {
+  state.giftStep = Math.max(1, Math.min(4, s));
+  [1, 2, 3, 4].forEach(n => {
+    const el = $('#giftStep' + n);
+    if (el) el.classList.toggle('hidden', state.giftStep !== n);
+  });
+  const tip = $('#giftStepTip');
+  if (tip) tip.textContent = GIFT_STEP_TIPS[state.giftStep] || '';
+  renderGiftSteps();
+  syncGiftStepNav();
+}
+function giftValidateStep(step) {
+  if (step === 1) {
+    const raw = ($('#cardText') && $('#cardText').value || '').trim();
+    if (!raw) { toast('請先寫下你的贈言'); if ($('#cardText')) $('#cardText').focus(); return false; }
+    return true;
+  }
+  if (step === 2) {
+    if (!state.itemChosen) { toast('請先選定一件代表信物'); return false; }
+    return true;
+  }
+  return true;
+}
+function bindGiftStepper() {
+  if (! $('#giftStep1')) return;
+  if (window.__giftStepperBound) {
+    showGiftStep(state.giftStep || 1);
+    return;
+  }
+  window.__giftStepperBound = true;
+  const t = $('#cardText');
+  if (t) t.addEventListener('input', syncGiftStepNav);
+  if ($('#btnGiftStepNext1')) $('#btnGiftStepNext1').addEventListener('click', () => {
+    if (!giftValidateStep(1)) return;
+    showGiftStep(2);
+    toast('第二步 · 選一件離別信物');
+  });
+  if ($('#btnGiftStepBack2')) $('#btnGiftStepBack2').addEventListener('click', () => showGiftStep(1));
+  if ($('#btnGiftStepNext2')) $('#btnGiftStepNext2').addEventListener('click', () => {
+    if (!giftValidateStep(2)) return;
+    showGiftStep(3);
+    toast('第三步 · 七言絕句（可選）');
+  });
+  if ($('#btnGiftStepBack3')) $('#btnGiftStepBack3').addEventListener('click', () => showGiftStep(2));
+  if ($('#btnGiftStepNext3')) $('#btnGiftStepNext3').addEventListener('click', () => {
+    showGiftStep(4);
+    toast('第四步 · 生成預覽並提交');
+  });
+  if ($('#btnGiftStepBack4')) $('#btnGiftStepBack4').addEventListener('click', () => showGiftStep(3));
+  showGiftStep(state.giftStep || 1);
+}
+
 /* 卡面底紋：以所選離別信物的插圖柔化後輕染全卡，色調與信物相配 */
 /* ===== 古風水彩繪本圖庫：依物品類別選用，命中即用精美插圖，未命中即時手繪兜底 ===== */
 const ART_LIB = {
@@ -1861,6 +1937,7 @@ function renderItemInfo() {
       }
     }
     renderItems(); renderItemInfo();
+    syncGiftStepNav();
     addScore(1, '選定離別信物 +1 ★');
     const c = chosenItem();
     toast('已選定代表物品：' + (c ? c.name : ''));
@@ -2790,6 +2867,7 @@ $('#btnReset').addEventListener('click', () => {
   state.cardMade = false;
   state.cardOriginal = '';
   state.giftSubmitted = false;
+  state.giftStep = 1;
   state.artUrl = '';
   state.itemPick = null; state.itemChosen = null; state.itemCustomName = ''; state.customArt = '';
   state.poem = null; state.poemAI = null; state.poemKeys = [];
@@ -2808,13 +2886,14 @@ $('#btnReset').addEventListener('click', () => {
   $('#wordCard').classList.add('hidden');
   const wph = $('#wordPlaceholder'); if (wph) wph.classList.remove('hidden');
   setStage(false);
-  $('#cardPreview').innerHTML = '<p class="text-[19px] text-[#8a7a62]" id="cardPreviewTip">填寫贈言後按「生成贈言卡」，你的卡片會顯示在這裡。</p>';
+  $('#cardPreview').innerHTML = '<p class="text-[19px] text-[#8a7a62]" id="cardPreviewTip">完成前面步驟後，在第四步按「生成贈言卡」，預覽會顯示在這裡。</p>';
   renderScore();
   renderScenes(); renderMatchLines(); tallyMatch(); renderWords();
   updateQuizLock();
   renderTeachMap(); showImgStage(1); renderMood(); renderCup(); renderStruct();
   renderBranches(); tallyMap();
   renderItems(); renderItemInfo();
+  if (typeof showGiftStep === 'function') showGiftStep(1);
   resetTitleBg();
   matchResponseSent = false;
   ++avatarRunId;
@@ -3000,6 +3079,7 @@ function init() {
   renderTeachMap(); showImgStage(1); renderMood(); renderCup(); renderStruct();
   renderBranches(); tallyMap();
   renderItems(); renderItemInfo();
+  bindGiftStepper();
   resetTitleBg();
   renderWall(); renderProgress();
   avatarIdle();
