@@ -39,6 +39,7 @@ export function createSession(req) {
     state: defaultState(),
     students: new Map(),
     responses: [],
+    scores: new Map(),
   };
   sessions.set(sessionId, session);
   teacherTokens.set(teacherToken, sessionId);
@@ -174,4 +175,52 @@ export function addStudentResponse(session, student, body) {
 
 export function listResponses(session) {
   return [...session.responses];
+}
+
+export function addStudentScore(session, studentKey, delta) {
+  if (!session.scores) session.scores = new Map();
+  const next = Math.max(0, (session.scores.get(studentKey) || 0) + delta);
+  session.scores.set(studentKey, next);
+  return next;
+}
+
+export function serializeScores(session) {
+  const byStudent = {};
+  for (const [key, total] of session.scores || []) {
+    byStudent[key] = total;
+  }
+  return { byStudent, students: session.students.size };
+}
+
+export function getStudentScoreSnapshot(session, studentKey) {
+  const total = session.scores?.get(studentKey) || 0;
+  const student = session.students.get(studentKey);
+  return {
+    total,
+    displayId: student?.displayId || '',
+  };
+}
+
+export function buildSessionReport(session) {
+  const students = [...session.students.values()].map((s) => ({
+    displayId: s.displayId,
+    classLabel: s.classLabel,
+    studentNo: s.studentNo,
+    score: session.scores?.get(s.studentKey) || 0,
+    joinedAt: s.joinedAt,
+  }));
+  const responsesByType = { ask: 0, quiz: 0, match: 0, gift_card: 0 };
+  for (const r of session.responses) {
+    if (r.type in responsesByType) responsesByType[r.type] += 1;
+  }
+  return {
+    sessionId: session.id,
+    createdAt: session.createdAt,
+    studentCount: session.students.size,
+    responseCount: session.responses.length,
+    responsesByType,
+    students: students.sort((a, b) => a.displayId.localeCompare(b.displayId, 'zh-Hant')),
+    panel: session.state.panel,
+    visited: [...session.state.visited],
+  };
 }

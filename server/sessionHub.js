@@ -1,11 +1,31 @@
 import { Server } from 'socket.io';
 import {
   addStudentResponse,
+  addStudentScore,
+  getStudentScoreSnapshot,
   listResponses,
   patchSessionState,
   resolveToken,
+  serializeScores,
   serializeState,
 } from './sessionStore.js';
+
+/** @type {import('socket.io').Server | null} */
+let sessionIo = null;
+
+export function getSessionIo() {
+  return sessionIo;
+}
+
+export function emitGiftCardsRevoked(sessionId, displayIds) {
+  if (!sessionIo || !displayIds?.length) return;
+  sessionIo.to(`session:${sessionId}`).emit('gift_card:revoked', { displayIds });
+}
+
+export function emitSessionScores(sessionId, scores) {
+  if (!sessionIo) return;
+  sessionIo.to(`session:${sessionId}`).emit('sync:scores', scores);
+}
 
 export function attachSessionHub(httpServer) {
   const io = new Server(httpServer, {
@@ -15,6 +35,7 @@ export function attachSessionHub(httpServer) {
     },
     path: '/socket.io',
   });
+  sessionIo = io;
 
   io.use((socket, next) => {
     const token = socket.handshake.auth?.token || socket.handshake.query?.token;
@@ -37,6 +58,10 @@ export function attachSessionHub(httpServer) {
     socket.emit('sync:state', serializeState(session.state));
     if (role === 'teacher') {
       socket.emit('sync:responses', listResponses(session));
+      socket.emit('sync:scores', serializeScores(session));
+    }
+    if (role === 'student' && student) {
+      socket.emit('sync:scores', getStudentScoreSnapshot(session, student.studentKey));
     }
 
     if (role === 'teacher') {
@@ -56,6 +81,19 @@ export function attachSessionHub(httpServer) {
           return;
         }
         io.to(room).emit('response:new', result.response);
+      });
+      socket.on('student:score_delta', (payload) => {
+        if (!student) return;
+        const delta = Number(payload?.delta);
+        if (!Number.isFinite(delta) || delta === 0) return;
+        const total = addStudentScore(session, student.studentKey, delta);
+        socket.emit('sync:scores', { total, displayId: student.displayId });
+        io.to(room).emit('score:updated', {
+          displayId: student.displayId,
+          studentKey: student.studentKey,
+          total,
+          delta,
+        });
       });
     }
 

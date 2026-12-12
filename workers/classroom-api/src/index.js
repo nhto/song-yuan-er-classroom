@@ -5,6 +5,7 @@ import {
   insertGiftCard,
   listGiftCards,
   setGenerationCount,
+  softDeleteGiftCards,
 } from './db.js';
 import {
   buildQuatrainSystemPrompt,
@@ -86,6 +87,18 @@ export default {
           }
           if (request.method === 'POST') {
             return cors(await handleGiftSubmit(request, env, auth, sessionId));
+          }
+          if (request.method === 'DELETE') {
+            if (auth.role !== 'teacher') {
+              return cors(json({ error: 'teacher_only' }, 403));
+            }
+            const body = await readJson(request);
+            const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
+            if (!ids.length) {
+              return cors(json({ error: 'ids_required' }, 400));
+            }
+            const result = await softDeleteGiftCards(env.DB, sessionId, ids);
+            return cors(json(result));
           }
         }
 

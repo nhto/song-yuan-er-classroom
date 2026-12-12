@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { InteractionGates, InteractionType, SessionState, StudentResponse } from '../session/types';
 import { INTERACTION_DEFS } from '../session/interactions';
+import { GiftCardManager } from './GiftCardManager';
 
 type LiveDashboardProps = {
   sessionState: SessionState | null;
@@ -89,6 +90,8 @@ export function LiveDashboard({ sessionState, responses, studentCount, onToggleG
           })}
         </ul>
       </section>
+
+      <GiftCardManager />
 
       <section className="live-dashboard__section live-dashboard__section--grow">
         <div className="live-dashboard__filters">

@@ -111,6 +111,33 @@ export async function listGiftCards(db, sessionId) {
 /**
  * @param {Record<string, unknown>} row
  */
+/**
+ * @param {D1Database} db
+ * @param {string} sessionId
+ * @param {string[]} ids
+ */
+export async function softDeleteGiftCards(db, sessionId, ids) {
+  if (!ids.length) return { deleted: [], displayIds: [] };
+  const placeholders = ids.map(() => '?').join(',');
+  const now = new Date().toISOString();
+  const rows = await db
+    .prepare(
+      `SELECT student_id, display_id FROM gift_cards
+       WHERE session_id = ? AND deleted_at IS NULL AND id IN (${placeholders})`,
+    )
+    .bind(sessionId, ...ids)
+    .all();
+  const displayIds = (rows.results || []).map((r) => r.display_id || r.student_id);
+  await db
+    .prepare(
+      `UPDATE gift_cards SET deleted_at = ?
+       WHERE session_id = ? AND deleted_at IS NULL AND id IN (${placeholders})`,
+    )
+    .bind(now, sessionId, ...ids)
+    .run();
+  return { deleted: ids, displayIds };
+}
+
 export function mapGiftRow(row) {
   let poemLines = [];
   try {

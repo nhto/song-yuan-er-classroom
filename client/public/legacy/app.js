@@ -84,7 +84,19 @@ function addScore(n, why) {
   state.score += n;
   renderScore();
   if (why) toast(why);
+  if (window.__CLASSROOM_ROLE__ === 'student' && n) classroomEmitScoreDelta(n);
 }
+function classroomEmitScoreDelta(delta) {
+  const bridge = window.__classroomBridge;
+  if (!bridge || typeof bridge.onScoreDelta !== 'function') return;
+  bridge.onScoreDelta(delta);
+}
+function classroomApplyServerScore(total) {
+  if (typeof total !== 'number' || Number.isNaN(total)) return;
+  state.score = Math.max(0, total);
+  renderScore();
+}
+window.classroomApplyServerScore = classroomApplyServerScore;
 function renderScore() {
   $('#scoreBig').innerHTML = state.score + ' <span class="text-[21px] font-normal">★</span>';
   $('#scoreBig2').textContent = state.score + ' ★';
@@ -184,6 +196,13 @@ function setGiftFormLocked(locked) {
     else b.removeAttribute('aria-disabled');
   });
 }
+
+window.classroomUnlockGiftAfterRevoke = function (displayIds) {
+  const id = window.__CLASSROOM_DISPLAY_ID__;
+  if (!id || !displayIds || !displayIds.includes(id)) return;
+  setGiftFormLocked(false);
+  toast('老師已刪除你的贈言記錄，可以重新提交');
+};
 
 /** 呼叫 AI 插圖；失敗或 feature flag 關閉時回傳 null（呼叫端用 makeCustomArt） */
 async function requestItemIllustration(itemName) {

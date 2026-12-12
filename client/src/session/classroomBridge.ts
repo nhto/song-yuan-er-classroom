@@ -6,6 +6,8 @@ export type ClassroomBridgeOptions = {
   displayId?: string | null;
   onTeacherPanelChange?: (panel: number) => void;
   onSubmitResponse?: (body: SubmitPayload) => void;
+  onScoreDelta?: (delta: number) => void;
+  onGiftRevoked?: (displayIds: string[]) => void;
   interactionGates?: InteractionGates;
 };
 
@@ -18,7 +20,10 @@ declare global {
       interactionGates: InteractionGates;
       onPanelChange?: (panel: number) => void;
       onSubmitResponse?: (body: SubmitPayload) => void;
+      onScoreDelta?: (delta: number) => void;
     };
+    __classroomOnGiftRevoked?: (payload: { displayIds?: string[] }) => void;
+    classroomApplyServerScore?: (total: number) => void;
   }
 }
 
@@ -32,7 +37,15 @@ export function installClassroomBridge(options: ClassroomBridgeOptions) {
     interactionGates: { ...gates },
     onPanelChange: options.role === 'teacher' ? options.onTeacherPanelChange : undefined,
     onSubmitResponse: options.role === 'student' ? options.onSubmitResponse : undefined,
+    onScoreDelta: options.role === 'student' ? options.onScoreDelta : undefined,
   };
+  if (options.role === 'student' && options.onGiftRevoked) {
+    window.__classroomOnGiftRevoked = (payload) => {
+      options.onGiftRevoked?.(payload.displayIds || []);
+    };
+  } else {
+    delete window.__classroomOnGiftRevoked;
+  }
 
   if (options.role === 'student') {
     document.body.classList.add('student-session');
@@ -71,4 +84,5 @@ export function teardownClassroomBridge() {
   delete window.__CLASSROOM_DISPLAY_ID__;
   delete window.__classroomBridge;
   delete window.__classroomGoPanel;
+  delete window.__classroomOnGiftRevoked;
 }

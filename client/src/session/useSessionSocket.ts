@@ -43,6 +43,18 @@ export function useSessionSocket({ role, token, onState, enabled = true }: UseSe
         setStudentCount(payload.studentCount);
       }
     });
+    socket.on('sync:scores', (payload: { total?: number }) => {
+      if (role === 'student' && typeof payload?.total === 'number') {
+        const apply = (window as unknown as { classroomApplyServerScore?: (n: number) => void })
+          .classroomApplyServerScore;
+        if (typeof apply === 'function') apply(payload.total);
+      }
+    });
+    socket.on('gift_card:revoked', (payload: { displayIds?: string[] }) => {
+      const fn = (window as unknown as { __classroomOnGiftRevoked?: (p: { displayIds?: string[] }) => void })
+        .__classroomOnGiftRevoked;
+      if (typeof fn === 'function') fn(payload);
+    });
     socket.on('submit:error', (payload: { error?: string }) => {
       const code = payload?.error;
       const msg =
@@ -74,5 +86,21 @@ export function useSessionSocket({ role, token, onState, enabled = true }: UseSe
     [role],
   );
 
-  return { connected, patchState, submitResponse, responses, studentCount, setStudentCount };
+  const submitScoreDelta = useCallback(
+    (delta: number) => {
+      if (role !== 'student' || !delta) return;
+      socketRef.current?.emit('student:score_delta', { delta });
+    },
+    [role],
+  );
+
+  return {
+    connected,
+    patchState,
+    submitResponse,
+    submitScoreDelta,
+    responses,
+    studentCount,
+    setStudentCount,
+  };
 }

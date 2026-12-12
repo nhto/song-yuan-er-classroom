@@ -101,3 +101,37 @@ export function submitLocalGiftCard(input) {
   giftBySession.set(sessionId, list);
   return { giftCard: card, status: 201 };
 }
+
+/**
+ * @param {string} sessionId
+ * @param {string[]} ids
+ */
+export function softDeleteLocalGiftCards(sessionId, ids) {
+  const idSet = new Set((ids || []).filter(Boolean));
+  if (!idSet.size) return { deleted: [], displayIds: [] };
+
+  const list = giftBySession.get(sessionId) || [];
+  const deleted = [];
+  const displayIds = [];
+  const now = new Date().toISOString();
+
+  for (const card of list) {
+    if (!idSet.has(card.id) || card.deletedAt) continue;
+    card.deletedAt = now;
+    deleted.push(card.id);
+    displayIds.push(card.displayId || card.studentId);
+    giftCards.delete(cardKey(sessionId, card.studentId));
+  }
+  return { deleted, displayIds };
+}
+
+/**
+ * @param {string} sessionId
+ * @param {string[]} [ids]
+ */
+export function resolveLocalGiftCardsForPrint(sessionId, ids) {
+  const all = listLocalGiftCards(sessionId);
+  if (!ids || !ids.length) return all;
+  const idSet = new Set(ids);
+  return all.filter((c) => idSet.has(c.id));
+}

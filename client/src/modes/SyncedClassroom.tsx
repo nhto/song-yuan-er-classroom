@@ -36,6 +36,7 @@ export function SyncedClassroom({ role, token, badge }: SyncedClassroomProps) {
     connected,
     patchState,
     submitResponse,
+    submitScoreDelta,
     responses,
     studentCount,
     setStudentCount,
@@ -79,6 +80,19 @@ export function SyncedClassroom({ role, token, badge }: SyncedClassroomProps) {
     [submitResponse],
   );
 
+  const handleScoreDelta = useCallback(
+    (delta: number) => {
+      submitScoreDelta(delta);
+    },
+    [submitScoreDelta],
+  );
+
+  const handleGiftRevoked = useCallback((displayIds: string[]) => {
+    const unlock = (window as unknown as { classroomUnlockGiftAfterRevoke?: (ids: string[]) => void })
+      .classroomUnlockGiftAfterRevoke;
+    if (typeof unlock === 'function') unlock(displayIds);
+  }, []);
+
   useEffect(() => {
     if (!legacyReady) return;
     installClassroomBridge({
@@ -87,6 +101,8 @@ export function SyncedClassroom({ role, token, badge }: SyncedClassroomProps) {
       interactionGates: sessionState?.interactionGates,
       onTeacherPanelChange: role === 'teacher' ? handleTeacherPanelChange : undefined,
       onSubmitResponse: role === 'student' ? handleSubmitResponse : undefined,
+      onScoreDelta: role === 'student' ? handleScoreDelta : undefined,
+      onGiftRevoked: role === 'student' ? handleGiftRevoked : undefined,
     });
     return () => teardownClassroomBridge();
   }, [
@@ -96,6 +112,8 @@ export function SyncedClassroom({ role, token, badge }: SyncedClassroomProps) {
     sessionState?.interactionGates,
     handleTeacherPanelChange,
     handleSubmitResponse,
+    handleScoreDelta,
+    handleGiftRevoked,
   ]);
 
   const handleToggleGate = useCallback(

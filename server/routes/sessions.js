@@ -1,11 +1,16 @@
 import { Router } from 'express';
 import {
+  buildSessionReport,
   createSession,
   getSession,
   joinSession,
   serializeState,
 } from '../sessionStore.js';
+import { requireClassroomAuth, requireTeacher } from '../middleware/sessionAuth.js';
 import giftCardsRouter from './giftCards.js';
+import { listLocalGiftCards } from '../services/localGiftStore.js';
+import { cloudflareProxyEnabled } from '../services/config.js';
+import { proxyToWorker } from '../services/cloudflareProxy.js';
 
 const router = Router();
 
@@ -19,6 +24,33 @@ router.post('/', (req, res) => {
     joinUrl: created.joinUrl,
     joinPath: `/join/${created.sessionId}`,
   });
+});
+
+router.get('/:sessionId/report', requireClassroomAuth, requireTeacher, async (req, res) => {
+  const session = getSession(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: 'session_not_found' });
+    return;
+  }
+  if (req.classroom.session.id !== session.id) {
+    res.status(403).json({ error: 'session_mismatch' });
+    return;
+  }
+  const report = buildSessionReport(session);
+  let giftCardCount = 0;
+  if (cloudflareProxyEnabled()) {
+    const list = await proxyToWorker({
+      path: `/api/sessions/${encodeURIComponent(session.id)}/gift-cards`,
+      method: 'GET',
+      role: 'teacher',
+      sessionId: session.id,
+      timeoutMs: 10000,
+    });
+    giftCardCount = list.data?.giftCards?.length || 0;
+  } else {
+    giftCardCount = listLocalGiftCards(session.id).length;
+  }
+  res.json({ ...report, giftCardCount });
 });
 
 router.get('/:sessionId', (req, res) => {

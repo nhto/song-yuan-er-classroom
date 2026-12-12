@@ -219,6 +219,61 @@ body.student-session #btnWallClear {
   padding: 0.5rem 0;
 }
 
+.gift-mgr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.gift-mgr-btn {
+  font-size: 12px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(120, 96, 60, 0.35);
+  background: #fffdf8;
+  cursor: pointer;
+}
+
+.gift-mgr-btn--primary {
+  border-color: rgba(179, 64, 47, 0.45);
+  color: #b3402f;
+}
+
+.gift-mgr-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.gift-mgr-error {
+  color: #b3402f;
+  font-size: 13px;
+  margin: 0.25rem 0;
+}
+
+.gift-mgr-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.gift-mgr-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 13px;
+  padding: 0.25rem 0;
+}
+
+.gift-mgr-summary {
+  color: #6d6152;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .live-dash-fab {
   position: fixed;
   right: 1rem;
