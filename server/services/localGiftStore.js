@@ -3,8 +3,9 @@ import { checkQuota, nextCount, DEFAULT_LIMITS } from '../../workers/classroom-a
 import { filterSensitive } from '../../workers/classroom-api/src/sensitive.js';
 
 /**
- * In-memory gift cards + AI quotas when USE_CLOUDFLARE_AI=0
- * (local / Render without Worker). Mirrors D1 semantics for tests & demos.
+ * In-memory gift cards + AI quotas when Cloudflare gift store is off
+ * (USE_CLOUDFLARE_GIFT_STORE=0 or Worker not configured).
+ * Mirrors D1 semantics for local development and tests.
  */
 
 const giftCards = new Map(); // key: `${sessionId}\t${studentId}` -> card

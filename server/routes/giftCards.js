@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireClassroomAuth, requireTeacher } from '../middleware/sessionAuth.js';
-import { cloudflareProxyEnabled } from '../services/config.js';
+import { cloudflareGiftStoreEnabled } from '../services/config.js';
 import { proxyToWorker } from '../services/cloudflareProxy.js';
 import { emitGiftCardsRevoked } from '../sessionHub.js';
 import { buildGiftCardsPrintHtml } from '../services/giftPrint.js';
@@ -24,7 +24,7 @@ router.get('/', async (req, res) => {
     return;
   }
 
-  if (cloudflareProxyEnabled()) {
+  if (cloudflareGiftStoreEnabled()) {
     const result = await proxyToWorker({
       path: `/api/sessions/${encodeURIComponent(sessionId)}/gift-cards`,
       method: 'GET',
@@ -67,7 +67,7 @@ router.post('/', async (req, res) => {
     htmlSnapshot: req.body?.htmlSnapshot,
   };
 
-  if (cloudflareProxyEnabled()) {
+  if (cloudflareGiftStoreEnabled()) {
     const result = await proxyToWorker({
       path: `/api/sessions/${encodeURIComponent(sessionId)}/gift-cards`,
       method: 'POST',
@@ -82,7 +82,7 @@ router.post('/', async (req, res) => {
     return;
   }
 
-  // Local one-time submit (feature flag off)
+  // Local one-time submit (gift store not configured)
   if (findLocalGiftCard(sessionId, student.displayId)) {
     res.status(409).json({ error: 'already_submitted' });
     return;
@@ -113,7 +113,7 @@ router.delete('/', requireTeacher, async (req, res) => {
     return;
   }
 
-  if (cloudflareProxyEnabled()) {
+  if (cloudflareGiftStoreEnabled()) {
     const result = await proxyToWorker({
       path: `/api/sessions/${encodeURIComponent(sessionId)}/gift-cards`,
       method: 'DELETE',
@@ -144,7 +144,7 @@ router.post('/pdf', requireTeacher, async (req, res) => {
   const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [];
 
   let cards;
-  if (cloudflareProxyEnabled()) {
+  if (cloudflareGiftStoreEnabled()) {
     const list = await proxyToWorker({
       path: `/api/sessions/${encodeURIComponent(sessionId)}/gift-cards`,
       method: 'GET',

@@ -1,11 +1,13 @@
 import {
   classroomAiBase,
   classroomAiServiceToken,
-  cloudflareProxyEnabled,
+  classroomWorkerConfigured,
 } from './config.js';
 
 /**
  * Forward a request to the Cloudflare Worker with service auth headers.
+ * Callers must gate on cloudflareProxyEnabled() (AI) or cloudflareGiftStoreEnabled()
+ * (贈言卡) themselves; this only requires CLASSROOM_AI_BASE + SERVICE_TOKEN.
  * @param {object} opts
  * @param {string} opts.path - e.g. `/api/ai/quatrain`
  * @param {string} [opts.method]
@@ -17,11 +19,11 @@ import {
  * @param {number} [opts.timeoutMs]
  */
 export async function proxyToWorker(opts) {
-  if (!cloudflareProxyEnabled()) {
+  if (!classroomWorkerConfigured()) {
     return {
       ok: false,
       status: 503,
-      data: { error: 'ai_fallback', fallback: true, reason: 'cloudflare_disabled' },
+      data: { error: 'ai_fallback', fallback: true, reason: 'cloudflare_not_configured' },
     };
   }
 
