@@ -54,9 +54,10 @@ describe('preset gift art (100)', () => {
     assert.equal(findPresetArt100('圍巾')?.filename, '67-scarf.webp');
   });
 
-  it('returns null for unknown custom names (AI path)', () => {
+  it('returns null for unknown custom names (random classroom default path)', () => {
     assert.equal(findPresetArt100('一塊發光的石頭'), null);
     assert.equal(findPresetArt100(''), null);
     assert.equal(findPresetArt100('   '), null);
   });
 });
+

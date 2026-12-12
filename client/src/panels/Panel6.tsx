@@ -108,7 +108,7 @@ export function Panel6() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[18px] text-[#8a7a62]">
                     輸入一件代表離別的物品（例如：柳、酒、行李箱、手寫信），按「用這個物品」確認。
-                    課堂六種信物與一百件預製古風水彩會直接配圖；清單以外的名稱會請 AI 繪製。
+                    課堂六種信物與一百件預製古風水彩會用對應插圖；其他名稱會從六張預設插圖中隨機配一張。
                   </p>
                   <span className="chip px-3 py-1 text-[16px]" id="itemTally">
                     尚未選擇代表物品
