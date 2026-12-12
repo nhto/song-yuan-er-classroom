@@ -129,8 +129,17 @@ body.student-session [data-tab] {
   cursor: default;
 }
 
-body.student-session #btnReset {
+body.student-session #btnReset,
+body.classroom-synced #btnReset {
   display: none !important;
+}
+
+#btnNextStep {
+  display: none !important;
+}
+
+body.classroom-synced.teacher-session #btnNextStep {
+  display: inline-flex !important;
 }
 
 /* 老師專用區塊（數字人、開放作答等） */

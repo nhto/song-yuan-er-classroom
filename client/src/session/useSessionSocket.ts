@@ -33,10 +33,17 @@ export function useSessionSocket({ role, token, onState, enabled = true }: UseSe
       onStateRef.current(state);
     });
     socket.on('sync:responses', (list: StudentResponse[]) => {
-      setResponses(Array.isArray(list) ? list : []);
+      const rows = Array.isArray(list) ? list : [];
+      setResponses(rows);
+      const syncWall = (window as unknown as { classroomSyncResponsesToWall?: (l: StudentResponse[]) => void })
+        .classroomSyncResponsesToWall;
+      if (typeof syncWall === 'function') syncWall(rows);
     });
     socket.on('response:new', (item: StudentResponse) => {
       setResponses((prev) => [...prev, item]);
+      const appendWall = (window as unknown as { classroomAppendResponseToWall?: (r: StudentResponse) => void })
+        .classroomAppendResponseToWall;
+      if (typeof appendWall === 'function') appendWall(item);
     });
     socket.on('session:student_joined', (payload: { studentCount?: number }) => {
       if (typeof payload?.studentCount === 'number') {

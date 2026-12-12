@@ -6,6 +6,7 @@ import {
   applySyncedPanel,
   installClassroomBridge,
   syncTeacherReleaseAskButton,
+  syncTeacherNextStepButton,
   teardownClassroomBridge,
 } from '../session/classroomBridge';
 import type { ClassroomRole, InteractionType, SessionState, SubmitPayload } from '../session/types';
@@ -35,6 +36,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
       applyInteractionGates(state.interactionGates);
     } else if (role === 'teacher') {
       syncTeacherReleaseAskButton();
+      syncTeacherNextStepButton();
     }
   }, [role]);
 

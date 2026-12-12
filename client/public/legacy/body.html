@@ -57,6 +57,7 @@
           <button class="nav-btn px-3 py-2 text-[19px] flex items-center gap-2 shrink-0" role="tab" aria-selected="false" data-tab="7"><span class="idx">8</span>全詩總結</button>
         </div>
       </div>
+      <button id="btnNextStep" type="button" class="btn btn-primary px-4 py-2 text-[19px] shrink-0 hidden">下一關 →</button>
       <button id="btnReset" class="btn btn-ghost px-4 py-2 text-[19px] shrink-0">重置課堂</button>
     </div>
     <div class="mt-2.5 flex items-center gap-3">
@@ -104,7 +105,6 @@
               <div class="mt-4 flex flex-wrap gap-2.5">
                 <button id="btnAvatarTalk" class="btn btn-primary px-5 py-2.5 text-[21px]">▶ 聆聽王維講述</button>
                 <button id="btnAvatarReplay" class="btn btn-ghost px-4 py-2.5 text-[21px]">重播一次</button>
-                <button id="btnAvatarVoice" class="btn btn-ghost px-4 py-2.5 text-[21px]">顯示全段台詞</button>
               </div>
             </div>
           </div>
@@ -689,7 +689,7 @@
 </main>
 
 <!-- ===== 共享牆 ===== -->
-<section class="max-w-6xl mx-auto px-4 md:px-8 pb-8">
+<section id="classroom-wall" class="max-w-6xl mx-auto px-4 md:px-8 pb-8">
   <div class="card p-5 md:p-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>

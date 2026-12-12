@@ -58,9 +58,6 @@ export function Panel0() {
                   <button id="btnAvatarReplay" type="button" className="btn btn-ghost px-4 py-2.5 text-[21px]">
                     重播一次
                   </button>
-                  <button id="btnAvatarVoice" type="button" className="btn btn-ghost px-4 py-2.5 text-[21px]">
-                    顯示全段台詞
-                  </button>
                 </div>
               </div>
             </div>

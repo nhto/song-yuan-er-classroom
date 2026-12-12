@@ -126,8 +126,31 @@ function goPanel(i, opts) {
   if (!opts.fromSync && window.__CLASSROOM_ROLE__ === 'teacher' && window.__classroomBridge && typeof window.__classroomBridge.onPanelChange === 'function') {
     window.__classroomBridge.onPanelChange(i);
   }
+  window.__classroomStatePanel = i;
+  if (typeof syncTeacherNextStepButton === 'function') syncTeacherNextStepButton();
 }
 window.__classroomGoPanel = goPanel;
+
+function classroomGoNextStep() {
+  if (window.__CLASSROOM_ROLE__ !== 'teacher') return;
+  const next = Math.min(7, state.panel + 1);
+  if (next === state.panel) {
+    toast('已經是最後一關');
+    return;
+  }
+  goPanel(next);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.classroomGoNextStep = classroomGoNextStep;
+
+function syncTeacherNextStepButton() {
+  const btn = $('#btnNextStep');
+  if (!btn || window.__CLASSROOM_ROLE__ !== 'teacher') return;
+  const atEnd = state.panel >= 7;
+  btn.disabled = atEnd;
+  btn.textContent = atEnd ? '最後一關' : '下一關 →';
+}
+window.syncTeacherNextStepButton = syncTeacherNextStepButton;
 
 function classroomRequireGate(type, msg) {
   if (window.__CLASSROOM_ROLE__ !== 'student') return true;
@@ -361,19 +384,68 @@ function renderWall() {
     box.appendChild(d);
   });
 }
-function pushWall(type, html) {
-  const sid = window.__CLASSROOM_DISPLAY_ID__;
-  if (sid) {
-    html = '<span class="wall-student-id font-bold text-[#b3402f]">[' + esc(sid) + ']</span> ' + html;
+function formatWallTime(createdAtIso) {
+  const d = createdAtIso ? new Date(createdAtIso) : new Date();
+  if (Number.isNaN(d.getTime())) {
+    const now = new Date();
+    return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
   }
-  const now = new Date();
-  const t = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  state.wall.push({ type, html, time: t });
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function pushWallRemote(type, html, displayId, createdAtIso) {
+  if (displayId) {
+    html =
+      '<span class="wall-student-id font-bold text-[#b3402f]">[' + esc(displayId) + ']</span> ' + html;
+  }
+  state.wall.push({ type, html, time: formatWallTime(createdAtIso) });
   renderWall();
 }
+
+function pushWall(type, html) {
+  const sid = window.__CLASSROOM_DISPLAY_ID__;
+  pushWallRemote(type, html, sid || '', null);
+}
+
+const wallSeenResponseIds = new Set();
+
+function classroomAppendResponseToWall(item) {
+  if (!item || !item.id || wallSeenResponseIds.has(item.id)) return;
+  const p = item.payload || {};
+  let html = '';
+  let wallType = '';
+  if (item.type === 'ask') {
+    const v = String(p.moodText || p.text || '').trim();
+    if (!v) return;
+    html = '<p class="text-[22px] leading-relaxed">我的心情：' + esc(v) + '</p>';
+    wallType = 'ask';
+  } else if (item.type === 'gift_card') {
+    wallType = 'card';
+    html = p.htmlSnapshot
+      ? String(p.htmlSnapshot)
+      : '<p class="text-[22px] leading-relaxed">' + esc(String(p.message || p.toName || '贈言卡')) + '</p>';
+  } else {
+    return;
+  }
+  wallSeenResponseIds.add(item.id);
+  pushWallRemote(wallType, html, item.displayId || '', item.createdAt);
+  if (window.__CLASSROOM_ROLE__ === 'teacher' && item.type === 'ask') {
+    const wall = document.getElementById('classroom-wall');
+    if (wall) wall.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+window.classroomAppendResponseToWall = classroomAppendResponseToWall;
+window.classroomSyncResponsesToWall = function (list) {
+  wallSeenResponseIds.clear();
+  state.wall = [];
+  renderWall();
+  (list || []).forEach((item) => classroomAppendResponseToWall(item));
+};
 $('#btnWallClear').addEventListener('click', () => {
   if (!state.wall.length) { toast('共享牆已經是空的'); return; }
   state.wall = [];
+  wallSeenResponseIds.clear();
   renderWall();
   toast('共享牆已清空');
 });
@@ -397,7 +469,7 @@ let avatarRunId = 0;         // 播放序號，重播時作廢舊流程
 let avatarRunning = false;   // 是否正在播放
 let avatarAskShown = false;
 
-const AVATAR_BTNS = ['btnAvatarTalk', 'btnAvatarReplay', 'btnAvatarVoice', 'btnAvatarStory'];
+const AVATAR_BTNS = ['btnAvatarTalk', 'btnAvatarReplay', 'btnAvatarStory'];
 const avatarSleep = ms => new Promise(r => setTimeout(r, ms));
 
 function avatarRender() {
@@ -422,6 +494,14 @@ function avatarSetBusy(on) {
 }
 function avatarShowStoryBtn() { const w = $('#avatarStoryWrap'); if (w) w.classList.remove('hidden'); }
 function avatarHideStoryBtn() { const w = $('#avatarStoryWrap'); if (w) w.classList.add('hidden'); }
+function avatarHideTalkBtn() {
+  const b = $('#btnAvatarTalk');
+  if (b) b.classList.add('hidden');
+}
+function avatarShowTalkBtn() {
+  const b = $('#btnAvatarTalk');
+  if (b) b.classList.remove('hidden');
+}
 function avatarStopVideos() {
   ['avatarVideo', 'avatarVideo2'].forEach(id => {
     const v = $('#' + id);
@@ -520,40 +600,52 @@ async function avatarPlayAll() {
     if (runId !== avatarRunId) return;
     // ② 第一段播完，浮現「想聽聽你們的故事」按鈕（按了才說第二段）
     avatarShowStoryBtn();
+    avatarHideTalkBtn();
     addScore(2, '情境投入 +2 ★');
   } finally {
     if (runId === avatarRunId) { avatarStopVideos(); avatarSetBusy(false); }
   }
 }
-$('#btnAvatarTalk').addEventListener('click', avatarPlayAll);
+const btnNextStep = $('#btnNextStep');
+if (btnNextStep) btnNextStep.addEventListener('click', classroomGoNextStep);
+
+const btnAvatarTalk = $('#btnAvatarTalk');
+if (btnAvatarTalk) btnAvatarTalk.addEventListener('click', avatarPlayAll);
 $('#btnAvatarReplay').addEventListener('click', () => { toast('王維重新登場'); avatarPlayAll(); });
-$('#btnAvatarVoice').addEventListener('click', () => {
-  if (avatarRunning) { toast('王維正在講述，請稍候……'); return; }
-  ++avatarRunId;
-  avatarStopVideos();
-  avatarTyping = null;
-  avatarAskShown = true;
-  avatarLines = AVATAR_LINES.concat([AVATAR_ASK]);
-  avatarRender();
-  toast('已顯示兩段全段台詞');
-});
-$('#btnAvatarStory').addEventListener('click', async () => {
-  if (avatarRunning) { toast('王維正在講述，請稍候……'); return; }
-  const runId = ++avatarRunId;
-  avatarSetBusy(true);
-  try {
-    if (avatarAskShown) {
-      avatarShowSegment(2);
-      const v2 = avatarPlayVideo('avatarVideo2');
-      toast('王維再問你一次');
-      await avatarWaitVideoEnd(v2, runId);
-    } else {
-      await avatarRunAsk(runId);
+const btnAvatarVoice = $('#btnAvatarVoice');
+if (btnAvatarVoice) {
+  btnAvatarVoice.addEventListener('click', () => {
+    if (avatarRunning) { toast('王維正在講述，請稍候……'); return; }
+    ++avatarRunId;
+    avatarStopVideos();
+    avatarTyping = null;
+    avatarAskShown = true;
+    avatarLines = AVATAR_LINES.concat([AVATAR_ASK]);
+    avatarRender();
+    toast('已顯示兩段全段台詞');
+  });
+}
+const btnAvatarStory = $('#btnAvatarStory');
+if (btnAvatarStory) {
+  btnAvatarStory.addEventListener('click', async () => {
+    if (avatarRunning) { toast('王維正在講述，請稍候……'); return; }
+    const runId = ++avatarRunId;
+    avatarSetBusy(true);
+    try {
+      if (avatarAskShown) {
+        avatarShowSegment(2);
+        const v2 = avatarPlayVideo('avatarVideo2');
+        toast('王維再問你一次');
+        await avatarWaitVideoEnd(v2, runId);
+      } else {
+        await avatarRunAsk(runId);
+      }
+      if (runId === avatarRunId) avatarHideStoryBtn();
+    } finally {
+      if (runId === avatarRunId) { avatarStopVideos(); avatarSetBusy(false); }
     }
-  } finally {
-    if (runId === avatarRunId) { avatarStopVideos(); avatarSetBusy(false); }
-  }
-});
+  });
+}
 
 const btnTeacherReleaseAsk = $('#btnTeacherReleaseAsk');
 if (btnTeacherReleaseAsk) {
@@ -575,7 +667,9 @@ $('#btnAsk').addEventListener('click', () => {
   const el = $('#askInput');
   const v = el.value.trim();
   if (!v) { toast('請先寫下你當時的心情或經歷'); el.focus(); return; }
-  pushWall('ask', '<p class="text-[22px] leading-relaxed">我的心情：' + esc(v) + '</p>');
+  if (window.__CLASSROOM_ROLE__ !== 'student') {
+    pushWall('ask', '<p class="text-[22px] leading-relaxed">我的心情：' + esc(v) + '</p>');
+  }
   classroomEmitResponse('ask', { moodText: v }, 0);
   el.value = '';
   addScore(1, '說出心情！+1 ★');
@@ -2721,6 +2815,15 @@ $('#btnReset').addEventListener('click', () => {
   renderItems(); renderItemInfo();
   resetTitleBg();
   matchResponseSent = false;
+  ++avatarRunId;
+  avatarLines = [];
+  avatarTyping = null;
+  avatarAskShown = false;
+  avatarHideStoryBtn();
+  avatarShowTalkBtn();
+  avatarStopVideos();
+  avatarShowSegment(1);
+  avatarIdle();
   goPanel(0);
   toast('課堂已重置，可以重新闖關');
 });

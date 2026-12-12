@@ -53,14 +53,24 @@ export function installClassroomBridge(options: ClassroomBridgeOptions) {
     delete window.__classroomOnGiftRevoked;
   }
 
+  if (options.role === 'teacher' || options.role === 'student') {
+    document.body.classList.add('classroom-synced');
+  } else {
+    document.body.classList.remove('classroom-synced');
+  }
   if (options.role === 'student') {
     document.body.classList.add('student-session');
-  } else {
+    document.body.classList.remove('teacher-session');
+  } else if (options.role === 'teacher') {
+    document.body.classList.add('teacher-session');
     document.body.classList.remove('student-session');
+  } else {
+    document.body.classList.remove('student-session', 'teacher-session');
   }
   applyInteractionGates(gates);
   applyAskReleased(!!options.askReleased);
   syncTeacherReleaseAskButton();
+  syncTeacherNextStepButton();
 }
 
 export function applyAskReleased(released: boolean) {
@@ -70,6 +80,11 @@ export function applyAskReleased(released: boolean) {
   const mount = document.getElementById('classroom-mount');
   if (!mount || window.__CLASSROOM_ROLE__ !== 'student') return;
   mount.classList.toggle('student-ask-released', released);
+}
+
+export function syncTeacherNextStepButton() {
+  const fn = (window as unknown as { syncTeacherNextStepButton?: () => void }).syncTeacherNextStepButton;
+  if (typeof fn === 'function') fn();
 }
 
 export function syncTeacherReleaseAskButton() {
@@ -99,7 +114,7 @@ export function applySyncedPanel(panel: number) {
 }
 
 export function teardownClassroomBridge() {
-  document.body.classList.remove('student-session');
+  document.body.classList.remove('student-session', 'teacher-session', 'classroom-synced');
   const mount = document.getElementById('classroom-mount');
   if (mount) {
     mount.classList.remove('student-ask-released');
