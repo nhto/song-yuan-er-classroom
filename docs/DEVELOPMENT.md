@@ -8,7 +8,7 @@
 |------|------|
 | **P0** 入班、QR、`panel` WebSocket 同步 | ✅ 已實作（`server/session*`、`client/src/pages`、`SyncedClassroom`） |
 | **P1** 互動開關、四類上報、Live Dashboard | ✅ 已實作（`interactionGates`、`student:submit`、`LiveDashboard`） |
-| **P2** 真實 AI 圖／詩、贈言一次提交 | ✅ 程式已實作（`USE_CLOUDFLARE_AI=0` 兜底；Worker 路徑見 `workers/classroom-api`） |
+| **P2** 真實 AI 圖／詩、贈言一次提交 | ✅ 程式已實作（OpenRouter 生成；`USE_CLOUDFLARE_GIFT_STORE` 可把贈言寫入 D1） |
 | **P3** 批量刪除、列印檔 4-up | ✅ `DELETE/POST …/gift-cards`、`GiftCardManager` |
 | **P4** 積分上報、課後報表、壓測腳本 | ✅ `student:score_delta`、`GET …/report`、`npm run load-test` |
 | **P5** Cloudflare 帳號部署 | ⏳ **最後做**（見 `docs/DEPLOY-CLOUDFLARE.md`） |
@@ -231,24 +231,24 @@ interface StudentResponse {
 
 ```env
 USE_CLOUDFLARE_AI=0
+USE_CLOUDFLARE_GIFT_STORE=0
 OPENROUTER_API_KEY=sk-or-v1-...
-OPENROUTER_TEXT_MODEL=qwen/qwen3-7-flash
+# 模型預設見 .env.example（OPENROUTER_TEXT_MODEL / OPENROUTER_IMAGE_MODEL）
 OPENROUTER_PROVIDER_SORT=throughput
 ```
 
-優先順序：`USE_CLOUDFLARE_AI=1` 且 Worker 代理可用 → Cloudflare Workers AI；否則有 `OPENROUTER_API_KEY` → OpenRouter；否則客戶端 `genPoemLines()` 兜底。
+**內容生成**：預設 OpenRouter（`USE_CLOUDFLARE_AI=0`）。僅當明確設 `USE_CLOUDFLARE_AI=1` 才代理到 Workers AI。無 key 時客戶端 `genPoemLines()`／`makeCustomArt()` 兜底。
 
-插圖仍走 Worker／本地 SVG 兜底（OpenRouter 僅接 **文字**）。
-
-**Cloudflare P5（可選）**
+**贈言卡持久化**（與 AI 開關獨立）：
 
 ```env
+USE_CLOUDFLARE_GIFT_STORE=1
 CLASSROOM_AI_BASE=https://classroom-api.xxx.workers.dev
 CLASSROOM_AI_SERVICE_TOKEN=...
-USE_CLOUDFLARE_AI=1
+# 保持 USE_CLOUDFLARE_AI=0 → 生成仍走 OpenRouter，卡片寫入 D1
 ```
 
-`GET /api/health` 會回報 `openRouterQuatrain` 與 `openRouterTextModel` 是否啟用。
+`USE_CLOUDFLARE_GIFT_STORE=0` 時用 Express 記憶體鏡像（本機／測試）。`GET /api/health` 會回報 `openRouterQuatrain`、`cloudflareGiftStore` 等旗標。
 
 ---
 
@@ -410,20 +410,20 @@ migrations/
 |------|------|------|
 | **P0** | Session 建立、QR、班別學號入班、WebSocket 同步 `panel` | 1–2 週 · **已實作**（見 `server/session*`、`client/src/pages/*`、`SyncedClassroom`） |
 | **P1** | 學生按鈕鎖定 + 四類互動上報 + 老師 Live Dashboard | 1–2 週 · **已實作**（`interactionGates`、`student:submit`、`LiveDashboard`） |
-| **P2** | AI 圖／詩、贈言一次提交、`/api/ai/*`、gift API | **已實作**（`USE_CLOUDFLARE_AI=0` 兜底；CF 真 AI 屬 P5） |
+| **P2** | AI 圖／詩、贈言一次提交、`/api/ai/*`、gift API | **已實作**（OpenRouter；D1 贈言用 `USE_CLOUDFLARE_GIFT_STORE`） |
 | **P3** | 批量刪除 + 列印 HTML（4 張／頁 A4） | **已實作**（`GiftCardManager`、`POST …/gift-cards/pdf`） |
 | **P4** | 積分 `student:score_delta`、課後報表、`scripts/socket-load.mjs` | **已實作** |
 | **P5** | Cloudflare 帳號部署（D1／R2／Workers AI） | **最後做** · 見 `docs/DEPLOY-CLOUDFLARE.md` |
 
 #### P2 程式要點
 
-- Express 代理 + `workers/classroom-api`（`USE_CLOUDFLARE_AI=1` 時）；本機 `localGiftStore` mirror
+- Express 代理 + `workers/classroom-api`（贈言：`USE_CLOUDFLARE_GIFT_STORE=1`；可選 AI：`USE_CLOUDFLARE_AI=1`）；否則 `localGiftStore` mirror
 - 前端 `app.js`：`requestItemIllustration`、`quatrain` API、`submitGiftCardToServer`、提交後鎖表單
 
 #### P5 細項（Cloudflare · 最後做）
 
 1. 帳號連接、D1／R2／Worker、可選 AI Gateway。
-2. 從 SQLite／磁碟遷移或雙寫驗證；`USE_CLOUDFLARE_AI=1`。
+2. 部署 Worker（D1，無需 R2）；Render 設 `USE_CLOUDFLARE_GIFT_STORE=1`（保持 `USE_CLOUDFLARE_AI=0`）。
 3. `docs/DEPLOY-CLOUDFLARE.md`；**不**改變 P2–P4 已驗收的產品行為。
 
 每階段應可獨立驗收、可回滾。

@@ -35,6 +35,7 @@ describe('OpenRouter quatrain (Express)', () => {
   before(async () => {
     originalFetch = globalThis.fetch;
     process.env.USE_CLOUDFLARE_AI = '0';
+    process.env.USE_CLOUDFLARE_GIFT_STORE = '0';
     delete process.env.CLASSROOM_AI_BASE;
     delete process.env.CLASSROOM_AI_SERVICE_TOKEN;
     process.env.OPENROUTER_API_KEY = 'test-key';

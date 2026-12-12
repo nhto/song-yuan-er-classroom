@@ -1,5 +1,6 @@
-# Cloudflare Worker: classroom AI + gift-cards (P2)
-# Replace placeholder IDs after creating D1 / R2 in the dashboard or via wrangler.
+# Cloudflare Worker: gift-card D1 persistence (+ optional Workers AI)
+# D1 database `classroom` already exists; R2 is NOT required for gift storage.
+# Generated art lives on Express (artUrl); the Worker stores that URL on the card.
 # See docs/DEPLOY-CLOUDFLARE.md
 
 name = "classroom-api"
@@ -13,30 +14,29 @@ enabled = true
 [observability.traces]
 enabled = true
 
-# Workers AI binding
+# Optional Workers AI (only used when Express sets USE_CLOUDFLARE_AI=1).
+# Gift-card storage does not need this binding at runtime, but keep it so the
+# optional AI routes remain available without a separate Worker.
 [ai]
 binding = "AI"
 
-# D1 — replace database_id after: wrangler d1 create classroom
+# D1 — gift_cards / ai_generations / responses
 [[d1_databases]]
 binding = "DB"
 database_name = "classroom"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "197955a1-148f-417b-ac3d-6ca90702b5f5"
 migrations_dir = "../../migrations"
 
-# R2 — create bucket: wrangler r2 bucket create classroom-gift-art
-[[r2_buckets]]
-binding = "ART_BUCKET"
-bucket_name = "classroom-gift-art"
+# R2 is intentionally omitted: this account has no R2. Illustration URLs from
+# OpenRouter (or data URLs) are stored on gift_cards.art_url. If you later enable
+# Workers AI illustrations and want object storage, add an [[r2_buckets]] block
+# named ART_BUCKET and set ART_PUBLIC_BASE.
 
-# Optional public base for art URLs (custom domain or workers.dev origin).
-# If empty, the Worker serves GET /art/* from R2.
 [vars]
 ART_PUBLIC_BASE = ""
-# Quotas (per student per session)
+# Quotas (per student per session) — only for optional Workers AI path
 ILLUSTRATION_LIMIT = "2"
 QUATRAIN_LIMIT = "3"
-# Model IDs (override without code change)
 IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
 

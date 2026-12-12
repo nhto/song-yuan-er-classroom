@@ -1,8 +1,21 @@
 /** Feature flags and Cloudflare Worker proxy config. */
 
-export function useCloudflareAi() {
-  const raw = String(process.env.USE_CLOUDFLARE_AI ?? '0').trim().toLowerCase();
+function envFlagOn(name, defaultValue = '0') {
+  const raw = String(process.env[name] ?? defaultValue).trim().toLowerCase();
   return raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on';
+}
+
+/** Workers AI for poems/illustrations (optional; OpenRouter is the default generator). */
+export function useCloudflareAi() {
+  return envFlagOn('USE_CLOUDFLARE_AI');
+}
+
+/**
+ * Persist gift cards (贈言卡) in Cloudflare D1 via the Worker.
+ * Independent of USE_CLOUDFLARE_AI — enabling gift storage does not turn on Workers AI.
+ */
+export function useCloudflareGiftStore() {
+  return envFlagOn('USE_CLOUDFLARE_GIFT_STORE');
 }
 
 export function classroomAiBase() {
@@ -15,8 +28,19 @@ export function classroomAiServiceToken() {
   return String(process.env.CLASSROOM_AI_SERVICE_TOKEN || '').trim();
 }
 
+/** Worker origin + service token are set (shared by AI proxy and gift store). */
+export function classroomWorkerConfigured() {
+  return Boolean(classroomAiBase()) && Boolean(classroomAiServiceToken());
+}
+
+/** Route AI generation to Workers AI (not used when OpenRouter is the generator). */
 export function cloudflareProxyEnabled() {
-  return useCloudflareAi() && Boolean(classroomAiBase()) && Boolean(classroomAiServiceToken());
+  return useCloudflareAi() && classroomWorkerConfigured();
+}
+
+/** Route gift-card CRUD / report count to D1 via the Worker; otherwise in-memory. */
+export function cloudflareGiftStoreEnabled() {
+  return useCloudflareGiftStore() && classroomWorkerConfigured();
 }
 
 export function openRouterApiKey() {

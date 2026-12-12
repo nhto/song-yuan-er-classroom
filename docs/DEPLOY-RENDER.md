@@ -35,9 +35,11 @@
 |-----|--------|
 | `NODE_ENV` | `production` |
 | `NODE_VERSION` | `20` |
-| `USE_CLOUDFLARE_AI` | `0`（未部署 Worker 前）；部署後改 `1` |
-| `CLASSROOM_AI_BASE` | Worker URL（見 [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md)） |
+| `USE_CLOUDFLARE_AI` | **`0`**（維持 OpenRouter 生成詩／圖／潤飾；勿因贈言卡改為 `1`） |
+| `USE_CLOUDFLARE_GIFT_STORE` | `0` 本機／測試記憶體；部署 `classroom-api` 後改 **`1`** 以把贈言卡寫入 D1 |
+| `CLASSROOM_AI_BASE` | Worker URL（見 [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md)）；贈言卡與可選 AI 共用 |
 | `CLASSROOM_AI_SERVICE_TOKEN` | 與 Worker `SERVICE_TOKEN` 相同 |
+| `OPENROUTER_API_KEY` | OpenRouter API key（內容生成） |
 
 Render 會自動注入 `PORT`；無需手動設定。
 

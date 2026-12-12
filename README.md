@@ -48,9 +48,9 @@ npm start
 
 見 [docs/DEPLOY-RENDER.md](docs/DEPLOY-RENDER.md)（含 `render.yaml` Blueprint 與手動設定）。
 
-## P2：Cloudflare Workers AI／贈言
+## P2：OpenRouter 生成／Cloudflare 贈言卡
 
-見 [docs/DEPLOY-CLOUDFLARE.md](docs/DEPLOY-CLOUDFLARE.md)。本機預設 `USE_CLOUDFLARE_AI=0`（模板詩／SVG 兜底）；測試：`npm test`。
+見 [docs/DEPLOY-CLOUDFLARE.md](docs/DEPLOY-CLOUDFLARE.md)。預設 `USE_CLOUDFLARE_AI=0`（詩／圖走 OpenRouter）；贈言卡另用 `USE_CLOUDFLARE_GIFT_STORE`（`0`＝記憶體，`1`＝D1）。測試：`npm test`。
 
 ## 自訂原始 HTML 路徑
 

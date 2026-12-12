@@ -15,8 +15,11 @@ services:
         value: production
       - key: NODE_VERSION
         value: "20"
-      # P2 Cloudflare (set after Worker deploy; keep AI off until then)
+      # Cloudflare: keep AI off (OpenRouter generates content). Gift store is separate.
       - key: USE_CLOUDFLARE_AI
+        value: "0"
+      # After deploying classroom-api (D1 only, no R2): set to "1" + base/token below
+      - key: USE_CLOUDFLARE_GIFT_STORE
         value: "0"
       - key: CLASSROOM_AI_BASE
         sync: false

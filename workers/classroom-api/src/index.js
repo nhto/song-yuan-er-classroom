@@ -20,9 +20,9 @@ import { filterSensitive } from './sensitive.js';
 
 /**
  * @typedef {{
- *   AI: Ai,
+ *   AI?: Ai,
  *   DB: D1Database,
- *   ART_BUCKET: R2Bucket,
+ *   ART_BUCKET?: R2Bucket,
  *   SERVICE_TOKEN?: string,
  *   ART_PUBLIC_BASE?: string,
  *   ILLUSTRATION_LIMIT?: string,
@@ -51,6 +51,9 @@ export default {
       }
 
       if (request.method === 'GET' && url.pathname.startsWith('/art/')) {
+        if (!env.ART_BUCKET) {
+          return cors(json({ error: 'art_storage_disabled', message: 'R2 is not configured' }, 404));
+        }
         return cors(await serveArt(env, url.pathname.slice('/art/'.length)));
       }
 
@@ -156,36 +159,49 @@ async function handleIllustration(request, env, auth) {
     style === 'guofeng_watercolor_picturebook' ? 'children picture book style' : style,
   ].join(' ');
 
+  if (!env.AI) {
+    return json(
+      { error: 'ai_unavailable', fallback: true, message: 'Workers AI binding not configured' },
+      503,
+    );
+  }
+
   const model = env.IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell';
-  let imageBytes;
+  let b64;
   try {
     const result = await env.AI.run(model, {
       prompt,
       steps: 4,
     });
-    const b64 = typeof result === 'object' && result && 'image' in result ? result.image : null;
+    b64 = typeof result === 'object' && result && 'image' in result ? result.image : null;
     if (!b64 || typeof b64 !== 'string') {
       throw new Error('empty_image');
     }
-    imageBytes = base64ToBytes(b64);
   } catch (err) {
     console.error('image generation failed', err);
     return json({ error: 'ai_failed', fallback: true, message: String(err?.message || err) }, 502);
   }
 
   const version = nextCount(used);
-  const key = `gift-art/${auth.sessionId}/${auth.studentId}/${version}.jpg`;
-  await env.ART_BUCKET.put(key, imageBytes, {
-    httpMetadata: { contentType: 'image/jpeg' },
-    customMetadata: {
-      sessionId: auth.sessionId,
-      studentId: auth.studentId,
-      itemName: itemName.slice(0, 80),
-    },
-  });
+  let imageUrl;
+  // R2 is optional — gift storage only needs D1. Without ART_BUCKET, return a data URL.
+  if (env.ART_BUCKET) {
+    const imageBytes = base64ToBytes(b64);
+    const key = `gift-art/${auth.sessionId}/${auth.studentId}/${version}.jpg`;
+    await env.ART_BUCKET.put(key, imageBytes, {
+      httpMetadata: { contentType: 'image/jpeg' },
+      customMetadata: {
+        sessionId: auth.sessionId,
+        studentId: auth.studentId,
+        itemName: itemName.slice(0, 80),
+      },
+    });
+    imageUrl = publicArtUrl(env, request, key);
+  } else {
+    imageUrl = `data:image/jpeg;base64,${b64}`;
+  }
   await setGenerationCount(env.DB, auth.sessionId, auth.studentId, 'illustration', version);
 
-  const imageUrl = publicArtUrl(env, request, key);
   return json({
     imageUrl,
     version,
@@ -226,6 +242,13 @@ async function handleQuatrain(request, env, auth) {
   const quota = checkQuota('quatrain', used, limits);
   if (!quota.ok) {
     return json({ error: 'quota_exceeded', kind: 'quatrain', ...quota }, 429);
+  }
+
+  if (!env.AI) {
+    return json(
+      { error: 'ai_unavailable', fallback: true, message: 'Workers AI binding not configured' },
+      503,
+    );
   }
 
   const model = env.TEXT_MODEL || '@cf/zai-org/glm-4.7-flash';
@@ -346,7 +369,7 @@ async function handleGiftSubmit(request, env, auth, sessionId) {
 }
 
 /**
- * @param {Env} env
+ * @param {Env & { ART_BUCKET: R2Bucket }} env
  * @param {string} key
  */
 async function serveArt(env, key) {

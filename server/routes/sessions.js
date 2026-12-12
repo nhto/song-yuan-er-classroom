@@ -9,7 +9,7 @@ import {
 import { requireClassroomAuth, requireTeacher } from '../middleware/sessionAuth.js';
 import giftCardsRouter from './giftCards.js';
 import { listLocalGiftCards } from '../services/localGiftStore.js';
-import { cloudflareProxyEnabled } from '../services/config.js';
+import { cloudflareGiftStoreEnabled } from '../services/config.js';
 import { proxyToWorker } from '../services/cloudflareProxy.js';
 
 const router = Router();
@@ -55,7 +55,7 @@ router.get('/:sessionId/report', requireClassroomAuth, requireTeacher, async (re
   }
   const report = buildSessionReport(session);
   let giftCardCount = 0;
-  if (cloudflareProxyEnabled()) {
+  if (cloudflareGiftStoreEnabled()) {
     const list = await proxyToWorker({
       path: `/api/sessions/${encodeURIComponent(session.id)}/gift-cards`,
       method: 'GET',

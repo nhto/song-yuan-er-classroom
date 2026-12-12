@@ -9,6 +9,7 @@ import sessionsRouter from './routes/sessions.js';
 import aiRouter from './routes/ai.js';
 import { attachSessionHub } from './sessionHub.js';
 import {
+  cloudflareGiftStoreEnabled,
   cloudflareProxyEnabled,
   openRouterIllustrationEnabled,
   openRouterImageModel,
@@ -16,6 +17,7 @@ import {
   openRouterTextModel,
   openRouterHttpReferer,
   useCloudflareAi,
+  useCloudflareGiftStore,
 } from './services/config.js';
 import { polishFarewellViaOpenRouter } from './services/polishService.js';
 import { aiArtStorageDir } from './services/aiArtPersist.js';
@@ -63,6 +65,8 @@ app.get('/api/health', (_req, res) => {
     features: ['sessions', 'socket.io', 'ai', 'gift-cards'],
     useCloudflareAi: useCloudflareAi(),
     cloudflareProxy: cloudflareProxyEnabled(),
+    useCloudflareGiftStore: useCloudflareGiftStore(),
+    cloudflareGiftStore: cloudflareGiftStoreEnabled(),
     openRouterQuatrain: openRouterQuatrainEnabled(),
     openRouterIllustration: openRouterIllustrationEnabled(),
     openRouterTextModel: openRouterQuatrainEnabled() ? openRouterTextModel() : null,
