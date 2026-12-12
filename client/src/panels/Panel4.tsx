@@ -11,7 +11,7 @@ export function Panel4() {
     
           <div>
             {/* 看圖配詩 */}
-            <div className="card p-5 md:p-6">
+            <div className="card p-5 md:p-6" data-student-interaction="match">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-[22px] font-bold">看圖配詩</p>

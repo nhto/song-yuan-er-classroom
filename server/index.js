@@ -1,14 +1,18 @@
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import compression from 'compression';
+import sessionsRouter from './routes/sessions.js';
+import { attachSessionHub } from './sessionHub.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 const clientDist = path.join(root, 'client', 'dist');
 const isProd = process.env.NODE_ENV === 'production';
 const port = Number(process.env.PORT) || 3001;
+const host = process.env.HOST || '0.0.0.0';
 
 const app = express();
 app.use(cors());
@@ -20,10 +24,10 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     name: '送元二使安西 · AI互動課堂',
     time: new Date().toISOString(),
+    features: ['sessions', 'socket.io'],
   });
 });
 
-/** Optional: future server-side AI proxy */
 app.post('/api/polish', (req, res) => {
   const text = String(req.body?.text || '').trim();
   if (!text) {
@@ -49,6 +53,8 @@ app.post('/api/polish', (req, res) => {
   res.json({ out, tips });
 });
 
+app.use('/api/sessions', sessionsRouter);
+
 if (isProd) {
   app.use(express.static(clientDist));
   app.get(/^(?!\/api).*/, (_req, res) => {
@@ -58,11 +64,13 @@ if (isProd) {
   app.get('/', (_req, res) => {
     res.type('html').send(`<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="UTF-8"><title>Dev</title></head>
-<body><p>API server running. Start the Vite client on <a href="http://localhost:5173">http://localhost:5173</a>.</p></body></html>`);
+<body><p>API + WebSocket on :${port}. Run Vite client on <a href="http://localhost:5173">http://localhost:5173</a>.</p></body></html>`);
   });
 }
 
-const host = process.env.HOST || '0.0.0.0';
-app.listen(port, host, () => {
+const httpServer = http.createServer(app);
+attachSessionHub(httpServer);
+
+httpServer.listen(port, host, () => {
   console.log(`Server listening on http://${host}:${port} (${isProd ? 'production' : 'development'})`);
 });

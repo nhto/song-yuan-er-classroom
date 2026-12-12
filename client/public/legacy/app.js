@@ -11,6 +11,7 @@ const toast = (() => {
     t = setTimeout(() => el.classList.remove('show'), 1900);
   };
 })();
+window.toast = toast;
 
 /* ============ 全局狀態 ============ */
 const state = {
@@ -93,7 +94,8 @@ function renderProgress() {
 }
 
 /* ============ 關卡切換（單一 render） ============ */
-function goPanel(i) {
+function goPanel(i, opts) {
+  opts = opts || {};
   state.panel = i;
   state.visited.add(i);
   $all('.panel').forEach((p, k) => p.classList.toggle('hidden', k !== i));
@@ -107,8 +109,31 @@ function goPanel(i) {
   if (typeof dmStop === 'function') dmStop(true);
   if (typeof handleBgm === 'function') handleBgm(i);
   if (i === 7) $('.panel-in', target).classList.add('stagger');
+  if (!opts.fromSync && window.__CLASSROOM_ROLE__ === 'teacher' && window.__classroomBridge && typeof window.__classroomBridge.onPanelChange === 'function') {
+    window.__classroomBridge.onPanelChange(i);
+  }
 }
+window.__classroomGoPanel = goPanel;
+
+function classroomRequireGate(type, msg) {
+  if (window.__CLASSROOM_ROLE__ !== 'student') return true;
+  const g = window.__classroomBridge && window.__classroomBridge.interactionGates;
+  if (g && g[type]) return true;
+  toast(msg || '老師尚未開放這個互動，請稍候');
+  return false;
+}
+function classroomEmitResponse(type, payload, panel) {
+  const bridge = window.__classroomBridge;
+  if (window.__CLASSROOM_ROLE__ !== 'student' || !bridge || typeof bridge.onSubmitResponse !== 'function') return;
+  bridge.onSubmitResponse({
+    type,
+    panel: typeof panel === 'number' ? panel : state.panel,
+    payload: payload || {},
+  });
+}
+
 $all('[data-tab]').forEach(b => b.addEventListener('click', () => {
+  if (window.__CLASSROOM_ROLE__ === 'student') return;
   goPanel(Number(b.dataset.tab));
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }));
@@ -193,6 +218,10 @@ function renderWall() {
   });
 }
 function pushWall(type, html) {
+  const sid = window.__CLASSROOM_DISPLAY_ID__;
+  if (sid) {
+    html = '<span class="wall-student-id font-bold text-[#b3402f]">[' + esc(sid) + ']</span> ' + html;
+  }
   const now = new Date();
   const t = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
   state.wall.push({ type, html, time: t });
@@ -383,10 +412,12 @@ $('#btnAvatarStory').addEventListener('click', async () => {
 });
 
 $('#btnAsk').addEventListener('click', () => {
+  if (!classroomRequireGate('ask')) return;
   const el = $('#askInput');
   const v = el.value.trim();
   if (!v) { toast('請先寫下你當時的心情或經歷'); el.focus(); return; }
   pushWall('ask', '<p class="text-[22px] leading-relaxed">我的心情：' + esc(v) + '</p>');
+  classroomEmitResponse('ask', { moodText: v }, 0);
   el.value = '';
   addScore(1, '說出心情！+1 ★');
 });
@@ -501,6 +532,7 @@ function renderScenes() {
         : '<img src="' + s.img + '" alt="' + s.name + '" class="w-full h-auto max-h-[280px] object-contain">';
       d.innerHTML = '<div class="relative rounded-lg overflow-hidden bg-[#f4eee1]">' + media + '</div>';
       d.addEventListener('click', () => {
+        if (!classroomRequireGate('match')) return;
         state.pickedScene = s.id;
         toast('已選定一幅畫面，請點選對應的詩句');
         $all('#matchLines button').forEach(b => b.classList.remove('is-picked'));
@@ -523,6 +555,7 @@ function renderMatchLines() {
       '<span class="text-[18px] shrink-0 ' + (m === undefined ? 'text-[#8a7a62]' : ok ? 'text-[#3f7a63]' : 'text-[#b3402f]') + '">' +
       (m === undefined ? '待配對' : (ok ? '✓ ' + SCENES[m].name : '再想想')) + '</span>';
     d.addEventListener('click', () => {
+      if (!classroomRequireGate('match')) return;
       if (state.pickedScene === null) { toast('請先點選上方一個畫面'); return; }
       state.matched[i] = state.pickedScene;
       state.pickedScene = null;
@@ -531,11 +564,16 @@ function renderMatchLines() {
     box.appendChild(d);
   });
 }
+let matchResponseSent = false;
 function tallyMatch() {
   const done = Object.keys(state.matched).length;
   $('#matchHint').textContent = '配對 ' + done + ' / 4';
   if (done < 4) return;
   const right = LINE_META.filter((_, i) => state.matched[i] === i).length;
+  if (!matchResponseSent && right >= 0) {
+    matchResponseSent = true;
+    classroomEmitResponse('match', { correctCount: right, complete: right === 4 }, 4);
+  }
   const fb = $('#matchFb');
   fb.classList.remove('hidden');
   if (right === 4) {
@@ -570,6 +608,7 @@ function renderComic() {
   wrap.classList.remove('hidden');
 }
 $('#btnMatchReset').addEventListener('click', () => {
+  matchResponseSent = false;
   state.matched = {}; state.pickedScene = null;
   $('#matchFb').classList.add('hidden');
   const cw = $('#comicWrap'); if (cw) cw.classList.add('hidden');
@@ -740,6 +779,7 @@ function renderQuiz() {
     b.innerHTML = '<span class="seal serif text-[16px] w-[24px] h-[24px] shrink-0">' + letters[i] + '</span><span class="text-[22px]">' + o + '</span>';
     b.addEventListener('click', () => {
       if (b.disabled) return;
+      if (!classroomRequireGate('quiz')) return;
       const done = state.quizDone.has(state.quizIdx);
       $all('#quizOpts .opt').forEach((x, k) => {
         x.disabled = true;
@@ -750,6 +790,13 @@ function renderQuiz() {
         state.quizDone.add(state.quizIdx);
         if (i === q.a) { addScore(1, '答對啦！+1 ★'); }
         else { state.quizWrong.push(state.quizIdx); toast('答錯了，看看正確答案是哪個'); }
+        classroomEmitResponse('quiz', {
+          questionIndex: state.quizIdx,
+          choiceIndex: i,
+          correct: i === q.a,
+          choiceLabel: q.opts[i],
+          question: q.q,
+        }, 3);
       }
       state.quizPick.set(state.quizIdx, i);
       $('#quizScore').textContent = state.quizDone.size;
@@ -2183,7 +2230,19 @@ $('#btnCardMake').addEventListener('click', () => {
   addScore(2, '贈言卡完成 +2 ★');
 });
 $('#btnCardPost').addEventListener('click', () => {
+  if (!classroomRequireGate('gift_card')) return;
   if (!ensureCardReady()) return;
+  const toName = ($('#cardTo') && $('#cardTo').value) || '';
+  const fromName = ($('#cardFrom') && $('#cardFrom').value) || '';
+  const message = (state.cardOriginal || ($('#cardText') && $('#cardText').value) || '').trim();
+  const item = state.itemChosen;
+  classroomEmitResponse('gift_card', {
+    toName,
+    fromName,
+    message,
+    itemName: item && item.name ? item.name : state.itemCustomName || '',
+    poemLines: state.poem ? state.poem.slice() : [],
+  }, 6);
   pushWall('card', buildCardHtml(true));
   addScore(1, '已貼上共享牆 +1 ★');
   toast('你的贈言卡已貼上共享牆');
@@ -2429,6 +2488,7 @@ $('#btnReset').addEventListener('click', () => {
   renderBranches(); tallyMap();
   renderItems(); renderItemInfo();
   resetTitleBg();
+  matchResponseSent = false;
   goPanel(0);
   toast('課堂已重置，可以重新闖關');
 });

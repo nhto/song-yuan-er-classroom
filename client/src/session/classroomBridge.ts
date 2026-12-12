@@ -1,0 +1,74 @@
+import { defaultInteractionGates } from './interactions';
+import type { ClassroomRole, InteractionGates, InteractionType, SubmitPayload } from './types';
+
+export type ClassroomBridgeOptions = {
+  role: ClassroomRole;
+  displayId?: string | null;
+  onTeacherPanelChange?: (panel: number) => void;
+  onSubmitResponse?: (body: SubmitPayload) => void;
+  interactionGates?: InteractionGates;
+};
+
+declare global {
+  interface Window {
+    __CLASSROOM_ROLE__?: ClassroomRole;
+    __CLASSROOM_DISPLAY_ID__?: string;
+    __classroomGoPanel?: (i: number, opts?: { fromSync?: boolean }) => void;
+    __classroomBridge?: {
+      interactionGates: InteractionGates;
+      onPanelChange?: (panel: number) => void;
+      onSubmitResponse?: (body: SubmitPayload) => void;
+    };
+  }
+}
+
+const GATE_CLASS_PREFIX = 'student-gate-';
+
+export function installClassroomBridge(options: ClassroomBridgeOptions) {
+  const gates = options.interactionGates ?? defaultInteractionGates();
+  window.__CLASSROOM_ROLE__ = options.role;
+  if (options.displayId) window.__CLASSROOM_DISPLAY_ID__ = options.displayId;
+  window.__classroomBridge = {
+    interactionGates: { ...gates },
+    onPanelChange: options.role === 'teacher' ? options.onTeacherPanelChange : undefined,
+    onSubmitResponse: options.role === 'student' ? options.onSubmitResponse : undefined,
+  };
+
+  if (options.role === 'student') {
+    document.body.classList.add('student-session');
+  } else {
+    document.body.classList.remove('student-session');
+  }
+  applyInteractionGates(gates);
+}
+
+export function applyInteractionGates(gates: InteractionGates) {
+  if (window.__classroomBridge) {
+    window.__classroomBridge.interactionGates = { ...gates };
+  }
+  const mount = document.getElementById('classroom-mount');
+  if (!mount || window.__CLASSROOM_ROLE__ !== 'student') return;
+  for (const type of Object.keys(defaultInteractionGates()) as InteractionType[]) {
+    mount.classList.toggle(`${GATE_CLASS_PREFIX}${type}`, !!gates[type]);
+  }
+}
+
+export function applySyncedPanel(panel: number) {
+  if (typeof window.__classroomGoPanel === 'function') {
+    window.__classroomGoPanel(panel, { fromSync: true });
+  }
+}
+
+export function teardownClassroomBridge() {
+  document.body.classList.remove('student-session');
+  const mount = document.getElementById('classroom-mount');
+  if (mount) {
+    for (const el of mount.classList) {
+      if (el.startsWith(GATE_CLASS_PREFIX)) mount.classList.remove(el);
+    }
+  }
+  delete window.__CLASSROOM_ROLE__;
+  delete window.__CLASSROOM_DISPLAY_ID__;
+  delete window.__classroomBridge;
+  delete window.__classroomGoPanel;
+}

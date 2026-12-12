@@ -24,7 +24,7 @@ export function Panel6() {
           </div>
     
           <div className="grid lg:grid-cols-5 gap-6">
-            <div className="lg:col-span-3 card p-5 md:p-6">
+            <div className="lg:col-span-3 card p-5 md:p-6" data-student-interaction="gift_card">
               <p className="text-[21px] text-[#6d6152]">創設任務：如果元二有手機，王維會發一條甚麼訊息給他？現在，換你把心底的話寫給你珍重的人。</p>
     
               <div className="mt-4 grid sm:grid-cols-2 gap-3.5">

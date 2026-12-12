@@ -65,7 +65,7 @@ export function Panel0() {
               </div>
             </div>
 
-            <div className="mt-5 card-soft px-4 py-4">
+            <div className="mt-5 card-soft px-4 py-4" data-student-interaction="ask">
               <p className="text-[18px] text-[#8a7a62]">想一想</p>
               <p className="text-[22px] font-semibold mt-3">
                 「你有沒有送過親人、朋友離開？當時你的心情是怎樣的？」

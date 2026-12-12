@@ -5,7 +5,11 @@ import { fetchLegacyFragment, loadLegacyAppScript } from './legacyBoot';
 const CHROME = '/legacy/body-chrome.html';
 const TAIL = '/legacy/body-tail.html';
 
-export function ClassroomApp() {
+type ClassroomAppProps = {
+  onLegacyReady?: () => void;
+};
+
+export function ClassroomApp({ onLegacyReady }: ClassroomAppProps) {
   const chromeRef = useRef<HTMLDivElement>(null);
   const tailRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +30,7 @@ export function ClassroomApp() {
         if (tailRef.current) tailRef.current.innerHTML = tail;
 
         await loadLegacyAppScript();
+        onLegacyReady?.();
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : String(e));
@@ -51,7 +56,7 @@ export function ClassroomApp() {
   }
 
   return (
-    <div className="bg-canvas paper-tex min-h-screen" aria-busy={loading}>
+    <div id="classroom-mount" className="bg-canvas paper-tex min-h-screen" aria-busy={loading}>
       {loading && (
         <div className="fixed inset-x-0 top-0 z-[9999] border-b border-[rgba(120,96,60,.2)] bg-[rgba(247,240,227,.95)] px-4 py-2 text-center text-[18px] text-[#6d6152] backdrop-blur">
           正在載入 AI 互動課堂……

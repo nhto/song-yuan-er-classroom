@@ -1,5 +1,22 @@
-import { ClassroomApp } from './classroom/ClassroomApp';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { HomePage } from './pages/HomePage';
+import { TeacherLobbyPage } from './pages/TeacherLobbyPage';
+import { TeacherClassroomPage } from './pages/TeacherClassroomPage';
+import { JoinPage } from './pages/JoinPage';
+import { StudentClassroomPage } from './pages/StudentClassroomPage';
+import { SoloPage } from './pages/SoloPage';
 
 export default function App() {
-  return <ClassroomApp />;
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/teacher" element={<TeacherLobbyPage />} />
+        <Route path="/teacher/classroom" element={<TeacherClassroomPage />} />
+        <Route path="/join/:sessionId" element={<JoinPage />} />
+        <Route path="/student" element={<StudentClassroomPage />} />
+        <Route path="/solo" element={<SoloPage />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }

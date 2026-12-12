@@ -1,0 +1,43 @@
+export type ClassroomRole = 'teacher' | 'student' | 'solo';
+
+export type InteractionType = 'ask' | 'quiz' | 'match' | 'gift_card';
+
+export type InteractionGates = Record<InteractionType, boolean>;
+
+export type SessionState = {
+  panel: number;
+  visited: number[];
+  interactionGates: InteractionGates;
+};
+
+export type StudentResponse = {
+  id: string;
+  sessionId: string;
+  classLabel: string;
+  studentNo: string;
+  displayId: string;
+  panel: number;
+  type: InteractionType;
+  payload: Record<string, unknown>;
+  createdAt: string;
+};
+
+export type SubmitPayload = {
+  type: InteractionType;
+  panel: number;
+  payload: Record<string, unknown>;
+};
+
+export type CreateSessionResponse = {
+  sessionId: string;
+  teacherToken: string;
+  joinUrl: string;
+  joinPath: string;
+};
+
+export type JoinSessionResponse = {
+  studentToken: string;
+  displayId: string;
+  sessionId: string;
+  state: SessionState;
+};

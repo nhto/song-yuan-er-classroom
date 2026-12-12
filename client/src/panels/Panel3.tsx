@@ -1,7 +1,7 @@
 /** 關卡四 · 字詞·詩句 */
 export function Panel3() {
   return (
-    <section id="panel-3" className="panel hidden">
+    <section id="panel-3" className="panel hidden" data-student-interaction="quiz">
         <div className="panel-in">
           <div className="flex flex-wrap items-center gap-3 mb-5">
             <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">肆</span>
