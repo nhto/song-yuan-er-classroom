@@ -365,6 +365,44 @@
   .gift-step-divider{border:0;border-top:1px solid rgba(120,96,60,.22);}
   .card-art{ overflow:hidden; border-radius:12px; background:linear-gradient(180deg,#f3ecdd,#e7dcc6); }
   .card-art img{ display:block; width:100%; height:100%; object-fit:cover; }
+  .card-art.gift-art-busy{ position:relative; }
+  .gift-art-loading{
+    position:absolute; inset:0; z-index:2;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    background:rgba(255,248,238,.78);
+    font-size:12px; font-weight:700; color:#8a4a32;
+    pointer-events:none;
+  }
+  .gift-art-loading span{
+    width:7px; height:7px; border-radius:50%;
+    background:#b3402f;
+    animation:gift-art-pulse 1s ease-in-out infinite;
+  }
+  .gift-art-loading span:nth-child(2){ animation-delay:.15s; }
+  .gift-art-loading span:nth-child(3){ animation-delay:.3s; }
+  @keyframes gift-art-pulse{
+    0%,80%,100%{ transform:scale(.65); opacity:.45; }
+    40%{ transform:scale(1); opacity:1; }
+  }
+  body.gift-art-loading #btnItemCustom::after{
+    content:'';
+    display:inline-block;
+    width:14px; height:14px; margin-left:8px; vertical-align:middle;
+    border:2px solid rgba(179,64,47,.25);
+    border-top-color:#b3402f;
+    border-radius:50%;
+    animation:gift-btn-spin .85s linear infinite;
+  }
+  @keyframes gift-btn-spin{ to{ transform:rotate(360deg); } }
+  body.gift-polish-loading #btnPolish::after{
+    content:'';
+    display:inline-block;
+    width:14px; height:14px; margin-left:8px; vertical-align:middle;
+    border:2px solid rgba(179,64,47,.25);
+    border-top-color:#b3402f;
+    border-radius:50%;
+    animation:gift-btn-spin .85s linear infinite;
+  }
   /* 贈言卡：以所選信物的插圖輕染卡面作底紋，文字另置上層，不被遮擋 */
   .card-face{ position:relative; overflow:hidden; box-shadow:0 20px 44px -36px rgba(43,38,34,.85); }
   .card-face .card-bg{ position:absolute; inset:0; z-index:0; pointer-events:none;

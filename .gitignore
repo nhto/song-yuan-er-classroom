@@ -9,3 +9,4 @@ client/dist/
 *.key
 credentials.json
 .DS_Store
+server/data/ai-art/

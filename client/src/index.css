@@ -190,6 +190,13 @@ body.student-session #classroom-mount.student-gate-gift_card [data-student-inter
   opacity: 1;
 }
 
+/* 關卡七：老師切到贈言創作時，學生可先寫贈言／潤色／選信物（提交仍受 gift_card 關卡控制） */
+body.student-session #classroom-mount #panel-6:not(.hidden),
+body.student-session #classroom-mount #panel-6:not(.hidden) * {
+  pointer-events: auto !important;
+  opacity: 1 !important;
+}
+
 /* 探索關卡（朗讀、背景、品析、總結）：允許按鈕與輸入；結構圖未長出的節點仍不可點 */
 body.student-session #classroom-mount [data-student-interaction='explore'] button,
 body.student-session #classroom-mount [data-student-interaction='explore'] input,

@@ -40,16 +40,25 @@ describe('OpenRouter quatrain (Express)', () => {
     process.env.OPENROUTER_API_KEY = 'test-key';
     process.env.OPENROUTER_TEXT_MODEL = 'qwen/qwen3-7-flash';
 
+    const tinyPngB64 =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAD0lEQVQ42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
     globalThis.fetch = async (url, init) => {
       if (String(url).includes('openrouter.ai')) {
         const body = init?.body ? JSON.parse(String(init.body)) : {};
+        if (String(url).includes('/images')) {
+          return new Response(
+            JSON.stringify({ data: [{ b64_json: tinyPngB64 }] }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          );
+        }
         if (body.modalities || String(body.model || '').includes('flux')) {
           return new Response(
             JSON.stringify({
               choices: [
                 {
                   message: {
-                    images: [{ image_url: { url: 'data:image/jpeg;base64,ZmFrZQ==' } }],
+                    images: [{ image_url: { url: `data:image/png;base64,${tinyPngB64}` } }],
                   },
                 },
               ],
@@ -112,7 +121,7 @@ describe('OpenRouter quatrain (Express)', () => {
     const data = await res.json();
     assert.equal(res.status, 200);
     assert.equal(data.provider, 'openrouter');
-    assert.ok(String(data.imageUrl).startsWith('data:image/jpeg;base64,'));
+    assert.ok(String(data.imageUrl).startsWith('/uploads/ai-art/'));
     assert.equal(typeof data.remaining, 'number');
   });
 

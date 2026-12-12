@@ -14,9 +14,11 @@ import {
   openRouterImageModel,
   openRouterQuatrainEnabled,
   openRouterTextModel,
+  openRouterHttpReferer,
   useCloudflareAi,
 } from './services/config.js';
 import { polishFarewellViaOpenRouter } from './services/polishService.js';
+import { aiArtStorageDir } from './services/aiArtPersist.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
@@ -65,6 +67,7 @@ app.get('/api/health', (_req, res) => {
     openRouterIllustration: openRouterIllustrationEnabled(),
     openRouterTextModel: openRouterQuatrainEnabled() ? openRouterTextModel() : null,
     openRouterImageModel: openRouterIllustrationEnabled() ? openRouterImageModel() : null,
+    openRouterReferer: openRouterQuatrainEnabled() ? openRouterHttpReferer() || null : null,
   });
 });
 
@@ -94,17 +97,33 @@ app.post('/api/polish', async (req, res) => {
     res.status(400).json({ error: 'text is required' });
     return;
   }
-  if (!cloudflareProxyEnabled() && openRouterQuatrainEnabled()) {
+  if (openRouterQuatrainEnabled()) {
     try {
       const result = await polishFarewellViaOpenRouter(text);
       res.json(result);
       return;
     } catch (err) {
-      console.error('openrouter polish failed', err);
+      console.error('openrouter polish failed', err?.status, err?.message || err);
+      const local = polishFarewellLocal(text);
+      const status = err?.status;
+      res.json({
+        ...local,
+        aiUnavailable: true,
+        openRouterStatus: status || null,
+        openRouterMessage:
+          status === 401
+            ? 'OpenRouter API Key 無效，請檢查 Render 環境變數'
+            : status === 402
+              ? 'OpenRouter 帳戶餘額不足，請至 openrouter.ai 充值後再試'
+              : 'OpenRouter 暫時無法使用，已改用課堂規則',
+      });
+      return;
     }
   }
   res.json(polishFarewellLocal(text));
 });
+
+app.use('/uploads/ai-art', express.static(aiArtStorageDir(), { maxAge: '7d', fallthrough: true }));
 
 app.use('/api/sessions', sessionsRouter);
 app.use('/api/ai', aiRouter);

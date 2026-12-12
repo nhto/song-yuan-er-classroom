@@ -20,15 +20,26 @@ export function cloudflareProxyEnabled() {
 }
 
 export function openRouterApiKey() {
-  return String(process.env.OPENROUTER_API_KEY || '').trim();
+  let raw = String(process.env.OPENROUTER_API_KEY || '').trim();
+  if (
+    (raw.startsWith('"') && raw.endsWith('"')) ||
+    (raw.startsWith("'") && raw.endsWith("'"))
+  ) {
+    raw = raw.slice(1, -1).trim();
+  }
+  return raw;
 }
 
 export function openRouterTextModel() {
-  return String(process.env.OPENROUTER_TEXT_MODEL || 'qwen/qwen3-7-flash').trim();
+  return String(
+    process.env.OPENROUTER_TEXT_MODEL || 'deepseek/deepseek-v4.1-flash-1017',
+  ).trim();
 }
 
 export function openRouterImageModel() {
-  return String(process.env.OPENROUTER_IMAGE_MODEL || 'black-forest-labs/flux-schnell').trim();
+  return String(
+    process.env.OPENROUTER_IMAGE_MODEL || 'bytedance-seed/seedream-5-5',
+  ).trim();
 }
 
 export function openRouterBaseUrl() {

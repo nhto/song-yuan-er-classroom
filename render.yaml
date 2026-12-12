@@ -22,3 +22,13 @@ services:
         sync: false
       - key: CLASSROOM_AI_SERVICE_TOKEN
         sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_TEXT_MODEL
+        value: deepseek/deepseek-v4.1-flash-1017
+      - key: OPENROUTER_IMAGE_MODEL
+        value: bytedance-seed/seedream-5-5
+      - key: PUBLIC_URL
+        value: https://song-yuan-er-classroom.onrender.com
+      - key: OPENROUTER_HTTP_REFERER
+        value: https://song-yuan-er-classroom.onrender.com

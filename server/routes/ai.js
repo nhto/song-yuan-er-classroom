@@ -62,7 +62,12 @@ router.post('/item-illustration', requireStudentOrLocalOpenRouterAi, async (req,
 
     if (openRouterIllustrationEnabled()) {
       try {
-        const imageUrl = await generateIllustrationViaOpenRouter({ itemName, style });
+        const imageUrl = await generateIllustrationViaOpenRouter({
+          itemName,
+          style,
+          sessionId: session.id,
+          studentId: student?.displayId || (req.classroom.aiTeacherPreview ? 'teacher' : ''),
+        });
         bumpLocalQuotaForAi(req, 'illustration');
         res.json({
           imageUrl,
