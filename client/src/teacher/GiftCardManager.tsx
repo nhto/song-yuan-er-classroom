@@ -7,7 +7,12 @@ import {
   type GiftCardRecord,
 } from '../session/giftApi';
 
-export function GiftCardManager() {
+type GiftCardManagerProps = {
+  /** Wait until session socket is connected to avoid 401 from stale tokens */
+  enabled?: boolean;
+};
+
+export function GiftCardManager({ enabled = true }: GiftCardManagerProps) {
   const [cards, setCards] = useState<GiftCardRecord[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
@@ -26,8 +31,9 @@ export function GiftCardManager() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     void reload();
-  }, [reload]);
+  }, [reload, enabled]);
 
   const toggle = (id: string) => {
     setSelected((prev) => {

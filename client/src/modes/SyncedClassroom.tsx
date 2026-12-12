@@ -95,6 +95,17 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     if (typeof unlock === 'function') unlock(displayIds);
   }, []);
 
+  const handleTeacherReleaseAsk = useCallback(() => {
+    patchState({
+      askReleased: true,
+      interactionGates: {
+        ...defaultInteractionGates(),
+        ...sessionState?.interactionGates,
+        ask: true,
+      },
+    });
+  }, [patchState, sessionState?.interactionGates]);
+
   useEffect(() => {
     if (!legacyReady) return;
     installClassroomBridge({
@@ -121,17 +132,6 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     handleScoreDelta,
     handleGiftRevoked,
   ]);
-
-  const handleTeacherReleaseAsk = useCallback(() => {
-    patchState({
-      askReleased: true,
-      interactionGates: {
-        ...defaultInteractionGates(),
-        ...sessionState?.interactionGates,
-        ask: true,
-      },
-    });
-  }, [patchState, sessionState?.interactionGates]);
 
   const handleToggleGate = useCallback(
     (type: InteractionType, open: boolean) => {
@@ -170,6 +170,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
           responses={responses}
           studentCount={studentCount}
           onToggleGate={handleToggleGate}
+          giftCardsEnabled={connected}
         />
       )}
       <ClassroomApp onLegacyReady={() => setLegacyReady(true)} />

@@ -8,6 +8,7 @@ type LiveDashboardProps = {
   responses: StudentResponse[];
   studentCount: number;
   onToggleGate: (type: InteractionType, open: boolean) => void;
+  giftCardsEnabled?: boolean;
 };
 
 function summarizeResponse(r: StudentResponse): string {
@@ -26,7 +27,13 @@ function summarizeResponse(r: StudentResponse): string {
   }
 }
 
-export function LiveDashboard({ sessionState, responses, studentCount, onToggleGate }: LiveDashboardProps) {
+export function LiveDashboard({
+  sessionState,
+  responses,
+  studentCount,
+  onToggleGate,
+  giftCardsEnabled = true,
+}: LiveDashboardProps) {
   const [open, setOpen] = useState(true);
   const [filter, setFilter] = useState<InteractionType | 'all'>('all');
 
@@ -91,7 +98,7 @@ export function LiveDashboard({ sessionState, responses, studentCount, onToggleG
         </ul>
       </section>
 
-      <GiftCardManager />
+      <GiftCardManager enabled={giftCardsEnabled} />
 
       <section className="live-dashboard__section live-dashboard__section--grow">
         <div className="live-dashboard__filters">
