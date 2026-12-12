@@ -128,6 +128,7 @@ function goPanel(i, opts) {
   }
   window.__classroomStatePanel = i;
   if (typeof syncTeacherNextStepButton === 'function') syncTeacherNextStepButton();
+  if (opts.fromSync) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 window.__classroomGoPanel = goPanel;
 

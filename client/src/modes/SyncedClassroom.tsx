@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ClassroomApp } from '../classroom/ClassroomApp';
 import {
   applyAskReleased,
@@ -32,9 +32,8 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     setSessionState(state);
     applySyncedPanel(state.panel);
     applyAskReleased(!!state.askReleased);
-    if (role === 'student') {
-      applyInteractionGates(state.interactionGates);
-    } else if (role === 'teacher') {
+    applyInteractionGates(state.interactionGates);
+    if (role === 'teacher') {
       syncTeacherReleaseAskButton();
       syncTeacherNextStepButton();
     }
@@ -108,32 +107,38 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     });
   }, [patchState, sessionState?.interactionGates]);
 
-  useEffect(() => {
-    if (!legacyReady) return;
-    installClassroomBridge({
-      role,
-      displayId,
-      interactionGates: sessionState?.interactionGates,
-      askReleased: sessionState?.askReleased,
-      onTeacherPanelChange: role === 'teacher' ? handleTeacherPanelChange : undefined,
-      onTeacherReleaseAsk: role === 'teacher' ? handleTeacherReleaseAsk : undefined,
-      onSubmitResponse: role === 'student' ? handleSubmitResponse : undefined,
-      onScoreDelta: role === 'student' ? handleScoreDelta : undefined,
-      onGiftRevoked: role === 'student' ? handleGiftRevoked : undefined,
-    });
-    return () => teardownClassroomBridge();
-  }, [
-    legacyReady,
-    role,
-    displayId,
-    sessionState?.interactionGates,
-    sessionState?.askReleased,
+  const bridgeHandlersRef = useRef({
     handleTeacherPanelChange,
     handleTeacherReleaseAsk,
     handleSubmitResponse,
     handleScoreDelta,
     handleGiftRevoked,
-  ]);
+  });
+  bridgeHandlersRef.current = {
+    handleTeacherPanelChange,
+    handleTeacherReleaseAsk,
+    handleSubmitResponse,
+    handleScoreDelta,
+    handleGiftRevoked,
+  };
+
+  useEffect(() => {
+    if (!legacyReady) return;
+    const h = bridgeHandlersRef.current;
+    installClassroomBridge({
+      role,
+      displayId,
+      interactionGates: sessionState?.interactionGates,
+      askReleased: sessionState?.askReleased,
+      onTeacherPanelChange:
+        role === 'teacher' ? (panel) => h.handleTeacherPanelChange(panel) : undefined,
+      onTeacherReleaseAsk: role === 'teacher' ? () => h.handleTeacherReleaseAsk() : undefined,
+      onSubmitResponse: role === 'student' ? (body) => h.handleSubmitResponse(body) : undefined,
+      onScoreDelta: role === 'student' ? (delta) => h.handleScoreDelta(delta) : undefined,
+      onGiftRevoked: role === 'student' ? (ids) => h.handleGiftRevoked(ids) : undefined,
+    });
+    return () => teardownClassroomBridge();
+  }, [legacyReady, role, displayId]);
 
   const handleToggleGate = useCallback(
     (type: InteractionType, open: boolean) => {

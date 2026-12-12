@@ -125,6 +125,5 @@ export function teardownClassroomBridge() {
   delete window.__CLASSROOM_ROLE__;
   delete window.__CLASSROOM_DISPLAY_ID__;
   delete window.__classroomBridge;
-  delete window.__classroomGoPanel;
   delete window.__classroomOnGiftRevoked;
 }
