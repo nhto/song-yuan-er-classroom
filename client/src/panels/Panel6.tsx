@@ -108,7 +108,7 @@ export function Panel6() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[18px] text-[#8a7a62]">
                     輸入一件代表離別的物品（例如：柳、酒、行李箱，或你自己想到的信物），按「用這個物品」確認。
-                    課堂內建的六種信物會直接用古風插圖；其他名稱會請 AI 幫你畫一張。
+                    系統會從課堂古風插圖庫中配對與你輸入最接近的一張。
                   </p>
                   <span className="chip px-3 py-1 text-[16px]" id="itemTally">
                     尚未選擇代表物品
@@ -141,10 +141,10 @@ export function Panel6() {
                   <div className="gift-art-overlay-card">
                     <div className="gift-art-overlay-spinner" aria-hidden="true" />
                     <p id="giftArtLoadingTitle" className="gift-art-overlay-title">
-                      AI 正在繪製古風水彩插圖…
+                      正在配對課堂古風插圖…
                     </p>
                     <p id="giftArtLoadingSub" className="gift-art-overlay-sub">
-                      約 15–40 秒，請稍候不要關閉此頁
+                      從插圖庫中挑選與你輸入最接近的一張
                     </p>
                   </div>
                 </div>

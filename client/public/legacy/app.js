@@ -41,6 +41,8 @@ const state = {
   itemPick: null,
   itemChosen: null,
   itemCustomName: '',
+  itemDisplayName: '',
+  giftMatchNote: '',
   customArt: '',
   artUrl: '',
   giftArtLoading: false,
@@ -312,71 +314,31 @@ function giftArtImgTag(src, alt, fallbackName) {
 }
 
 /**
- * 學生輸入信物：命中課堂六種則用 ART_LIB；否則 OpenRouter 生圖。
+ * 學生輸入信物：從課堂插圖庫配對最接近的一張（不生圖）。
  * @param {string} itemName
  */
 async function confirmStudentGiftItem(itemName) {
   const name = String(itemName || '').trim();
   if (!name) return { ok: false };
-  const preset = findPresetGiftItem(name);
-  if (preset) {
-    setGiftIllustrationLoading(true, {
-      title: '正在載入課堂古風插圖…',
-      sub: '已認得這件信物，馬上就好',
-    });
-    state.itemCustomName = preset.name;
-    state.itemPick = preset.k;
-    state.itemChosen = preset.k;
-    const art = makeCustomArt(preset.name);
-    state.artUrl = art;
-    state.customArt = art;
-    await preloadGiftImage(art, 8000);
-    setGiftIllustrationLoading(false);
-    renderItems();
-    renderItemInfo();
-    syncGiftStepNav();
-    return { ok: true, art, fromAi: false, preset: true };
-  }
-
-  state.itemPick = 'custom';
-  state.itemCustomName = name;
-  state.itemChosen = null;
-  state.artUrl = '';
-  state.customArt = '';
+  const resolved = resolveGiftItemFromInput(name);
+  if (!resolved) return { ok: false };
   setGiftIllustrationLoading(true, {
-    title: 'AI 正在為「' + name + '」繪製古風水彩插圖…',
-    sub: '約 15–40 秒，請稍候不要關閉此頁',
+    title: '正在配對課堂古風插圖…',
+    sub: '從插圖庫中挑選與你輸入最接近的一張',
   });
-  renderItems();
-  renderItemInfo();
-  let remote = null;
-  try {
-    remote = await requestItemIllustration(name);
-  } catch (_) {
-    remote = null;
-  }
-  if (!remote) {
-    setGiftIllustrationLoading(false);
-    renderItemInfo();
-    syncGiftStepNav();
-    return { ok: false, fromAi: false, preset: false };
-  }
-  const art = await resolveGiftArtUrl(remote, name);
-  const fromAi = art === remote;
-  if (!fromAi) {
-    setGiftIllustrationLoading(false);
-    renderItemInfo();
-    syncGiftStepNav();
-    return { ok: false, fromAi: false, preset: false };
-  }
-  state.itemChosen = 'custom';
-  state.artUrl = art;
-  state.customArt = art;
+  state.itemCustomName = resolved.userLabel;
+  state.itemDisplayName = resolved.displayName;
+  state.giftMatchNote = resolved.note || '';
+  state.itemPick = resolved.itemKey === 'custom' ? 'custom' : resolved.itemKey;
+  state.itemChosen = resolved.itemKey;
+  state.artUrl = resolved.art;
+  state.customArt = resolved.art;
+  await preloadGiftImage(resolved.art, 8000);
   setGiftIllustrationLoading(false);
   renderItems();
   renderItemInfo();
   syncGiftStepNav();
-  return { ok: true, art, fromAi: true, preset: false };
+  return { ok: true, art: resolved.art, matched: resolved.matched, note: resolved.note };
 }
 
 /** 呼叫 AI 插圖；失敗或 feature flag 關閉時回傳 null（呼叫端用 makeCustomArt） */
@@ -1781,7 +1743,7 @@ if ($('#btnGoNext')) $('#btnGoNext').addEventListener('click', () => {
 ============================================================ */
 const GIFT_STEP_TIPS = {
   1: '第一步：寫下送給誰、署名，以及一至兩句贈言。',
-  2: '第二步：輸入離別信物名稱，按「用這個物品」確認（內建六種用課堂插圖，其餘由 AI 繪製）。',
+  2: '第二步：輸入離別信物名稱，按「用這個物品」；系統會從課堂插圖庫配對最接近的一張。',
   3: '第三步：可請 AI 起草七言絕句，或直接下一步（生成時會自動起草）。',
   4: '第四步：生成預覽，滿意後貼上共享牆提交。',
 };
@@ -2034,12 +1996,18 @@ function pickOne(a) { return a[Math.floor(Math.random() * a.length)]; }
 
 function chosenItem() {
   if (!state.itemChosen) return null;
+  const label = state.itemDisplayName || state.itemCustomName;
   if (state.itemChosen === 'custom') {
-    return { k: 'custom', name: state.itemCustomName || '自訂信物', img: state.artUrl || state.customArt || '' };
+    return { k: 'custom', name: label || '自訂信物', img: state.artUrl || state.customArt || '' };
   }
   const it = ITEMS.find(x => x.k === state.itemChosen) || null;
   if (!it) return null;
-  return { k: it.k, name: it.name, era: it.era, img: state.artUrl || makeCustomArt(it.name) };
+  return {
+    k: it.k,
+    name: label || it.name,
+    era: it.era,
+    img: state.artUrl || makeCustomArt(it.name),
+  };
 }
 
 /* 點卡片後，把解釋框帶到眼前，不必自己往下找 */
@@ -2083,21 +2051,23 @@ function renderItemInfo() {
       return;
     }
     it = {
-      name: state.itemCustomName || '信物',
-      era: '自訂 · AI 古風水彩',
+      name: state.itemDisplayName || state.itemCustomName || '信物',
+      era: '自訂 · 課堂插圖庫配對',
       img: state.artUrl || state.customArt,
       points: [
         '這是你自己輸入的物品，它對你和收卡人有著特別的意義。',
-        '插圖依這個名稱生成古風水彩風格，會印在贈言卡上，並作為卡面底紋。',
+        state.giftMatchNote || '系統已從課堂古風插圖庫中挑選與你輸入最接近的一張，會印在贈言卡上並作底紋。',
       ],
     };
   } else {
     const raw = ITEMS.find(x => x.k === state.itemChosen) || null;
     it = raw
       ? {
-          name: raw.name,
+          name: state.itemDisplayName || raw.name,
           era: raw.era,
-          points: raw.points,
+          points: state.giftMatchNote
+            ? [state.giftMatchNote].concat(raw.points.slice(0, 1))
+            : raw.points,
           img: state.artUrl || makeCustomArt(raw.name),
         }
       : null;
@@ -2134,7 +2104,7 @@ const ITEM_RULES = [
   ['book',    /書|課本|筆記|日記|詩集|繪本|本子|冊/],
   ['pen',     /筆|墨|硯|簽/],
   ['flower',  /花|梅|蘭|菊|桃|荷|玫瑰|櫻|桂|茉莉|牡丹|蕾/],
-  ['music',   /琴|笛|簫|箏|弦|吉他|口琴|鼓|樂器|歌|曲|音樂/],
+  ['music',   /琴|笛|簫|箏|弦|吉他|口琴|鼓|樂器|歌|曲|音樂|cd|CD|唱片|光碟|專輯|disk/i],
   ['willow',  /柳|樹|枝|葉|竹|草|松|藤/],
   ['tea',     /茶|茗/],
   ['wine',    /酒|觴|杯|壺|醇/],
@@ -2157,6 +2127,103 @@ function classifyItem(name) {
   const s = String(name || '');
   for (const rule of ITEM_RULES) { if (rule[1].test(s)) return rule[0]; }
   return 'generic';
+}
+
+const ART_CLASS_TO_ITEM_KEY = {
+  willow: 'liu',
+  wine: 'jiu',
+  ting: 'ting',
+  ticket: 'ticket',
+  box: 'box',
+  photo: 'photo',
+};
+
+function scoreGiftItemMatch(input, item) {
+  const t = String(input || '').trim().toLowerCase();
+  if (!t) return 0;
+  let score = 0;
+  const names = [item.name].concat(item.name.split(/[\/／]/).map(s => s.trim()).filter(Boolean));
+  for (const n of names) {
+    const x = n.toLowerCase();
+    if (t === x) score = Math.max(score, 100);
+    else if (x.includes(t) || t.includes(x)) score = Math.max(score, 72);
+  }
+  const classKey = classifyItem(input);
+  if (ART_CLASS_TO_ITEM_KEY[classKey] === item.k) score = Math.max(score, 88);
+  return score;
+}
+
+/**
+ * @param {string} raw
+ * @returns {{ userLabel: string, displayName: string, itemKey: string, art: string, matched: string, note?: string, preset?: object } | null}
+ */
+function resolveGiftItemFromInput(raw) {
+  const userLabel = String(raw || '').trim();
+  if (!userLabel) return null;
+
+  const exact = findPresetGiftItem(userLabel);
+  if (exact) {
+    const art = makeCustomArt(exact.name);
+    return {
+      userLabel,
+      displayName: exact.name,
+      itemKey: exact.k,
+      art,
+      matched: 'preset',
+      preset: exact,
+      note: '已認得課堂信物「' + exact.name + '」。',
+    };
+  }
+
+  const classKey = classifyItem(userLabel);
+  const viaClass = ART_CLASS_TO_ITEM_KEY[classKey];
+  if (viaClass) {
+    const it = ITEMS.find(x => x.k === viaClass);
+    if (it) {
+      const art = makeCustomArt(it.name);
+      return {
+        userLabel,
+        displayName: userLabel,
+        itemKey: it.k,
+        art,
+        matched: 'category',
+        preset: it,
+        note: '依「' + userLabel + '」的意涵，配對課堂信物「' + it.name + '」的插圖。',
+      };
+    }
+  }
+
+  let best = null;
+  let bestScore = 0;
+  for (const it of ITEMS) {
+    const s = scoreGiftItemMatch(userLabel, it);
+    if (s > bestScore) {
+      bestScore = s;
+      best = it;
+    }
+  }
+  if (best && bestScore >= 45) {
+    const art = makeCustomArt(best.name);
+    return {
+      userLabel,
+      displayName: userLabel,
+      itemKey: best.k,
+      art,
+      matched: 'fuzzy',
+      preset: best,
+      note: '依「' + userLabel + '」配對最接近的課堂信物「' + best.name + '」插圖。',
+    };
+  }
+
+  const art = makeCustomArt(userLabel);
+  return {
+    userLabel,
+    displayName: userLabel,
+    itemKey: 'custom',
+    art,
+    matched: 'artlib',
+    note: '依「' + userLabel + '」從課堂古風插圖庫挑選最相近的圖案。',
+  };
 }
 const ART_INK = '#3f3830';
 function escapeXml(s) {
@@ -2882,25 +2949,15 @@ async function handleItemCustomClick() {
   if (giftFormLocked()) { toast('已提交，無法再換信物'); return; }
   const v = $('#itemCustom').value.trim();
   if (!v) { toast('請先輸入物品名稱'); $('#itemCustom').focus(); return; }
-  const preset = findPresetGiftItem(v);
-  toast(preset ? '正在載入課堂信物插圖…' : '正在生成古風水彩插圖…');
+  toast('正在從課堂插圖庫配對…');
   const result = await confirmStudentGiftItem(v);
   if (!result.ok) {
-    if (!result.preset) {
-      toast(classroomAiAuth()
-        ? 'AI 插圖暫時無法生成，請稍後再按「用這個物品」'
-        : '請先加入課堂後再生成插圖');
-    }
+    toast('無法配對插圖，請換一個名稱再試');
     return;
   }
   addScore(1, '離別信物 +1 ★');
-  if (result.preset) {
-    toast('已選定課堂信物：' + (chosenItem() ? chosenItem().name : v));
-  } else if (result.fromAi) {
-    toast('已用 AI 為「' + v + '」生成古風水彩插圖');
-  } else {
-    toast('已選定「' + v + '」');
-  }
+  const ci = chosenItem();
+  toast(result.note || (ci ? '已選定「' + ci.name + '」' : '已選定信物'));
 }
 function bindGiftWriters() {
   const mount = document.getElementById('classroom-mount');
@@ -3119,7 +3176,8 @@ $('#btnReset').addEventListener('click', () => {
   state.giftSubmitted = false;
   state.giftStep = 1;
   state.artUrl = '';
-  state.itemPick = null; state.itemChosen = null; state.itemCustomName = ''; state.customArt = '';
+  state.itemPick = null; state.itemChosen = null; state.itemCustomName = '';
+  state.itemDisplayName = ''; state.giftMatchNote = ''; state.customArt = '';
   state.poem = null; state.poemAI = null; state.poemKeys = [];
   setGiftFormLocked(false);
   state.mapOpen = new Set(); state.mapLeaves = new Set(); state.mapBase = 0; state.mapSel = null;
