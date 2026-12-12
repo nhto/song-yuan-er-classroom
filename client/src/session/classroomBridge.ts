@@ -49,10 +49,17 @@ export function installClassroomBridge(options: ClassroomBridgeOptions) {
 
   if (options.role === 'student') {
     document.body.classList.add('student-session');
+    const resetAsk = (window as unknown as { classroomResetStudentAskUnlock?: () => void })
+      .classroomResetStudentAskUnlock;
+    if (typeof resetAsk === 'function') resetAsk();
   } else {
     document.body.classList.remove('student-session');
+    const syncAsk = (window as unknown as { syncStudentAskControls?: () => void }).syncStudentAskControls;
+    if (typeof syncAsk === 'function') syncAsk();
   }
   applyInteractionGates(gates);
+  const syncAsk = (window as unknown as { syncStudentAskControls?: () => void }).syncStudentAskControls;
+  if (typeof syncAsk === 'function') syncAsk();
 }
 
 export function applyInteractionGates(gates: InteractionGates) {

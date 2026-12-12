@@ -13,7 +13,7 @@ export function Panel0() {
 
         <div className="grid lg:grid-cols-5 gap-6">
           <div className="lg:col-span-5 card p-5 md:p-6">
-            <div className="grid md:grid-cols-2 gap-5 items-start">
+            <div className="grid md:grid-cols-2 gap-5 items-start" data-teacher-only="avatar-intro">
               <div className="shrink-0 md:w-[300px] md:justify-self-center w-full">
                 <div className="avatar-glow rounded-2xl overflow-hidden border-2 border-[rgba(63,122,99,.35)] shadow-sm bg-[#f6f1e6] relative">
                   <video
@@ -72,6 +72,29 @@ export function Panel0() {
               </p>
               <p className="text-[19px] text-[#8a7a62] mt-1">
                 請用一個情緒詞形容你當時的心情，例如：不捨、難過、牽掛、祝福。
+              </p>
+              <div
+                className="mt-4 flex flex-col sm:flex-row flex-wrap gap-2.5"
+                data-student-only="ask-primer"
+              >
+                <button
+                  id="btnStudentListenAsk"
+                  type="button"
+                  className="btn btn-ghost px-5 py-2.5 text-[20px]"
+                >
+                  ▶ 聆聽王維提問（音訊）
+                </button>
+                <button
+                  id="btnStudentUnlockAsk"
+                  type="button"
+                  className="btn btn-primary px-5 py-2.5 text-[20px]"
+                  disabled
+                >
+                  我聽完了，可以回答
+                </button>
+              </div>
+              <p className="mt-2 text-[16px] text-[#8a7a62] hidden" data-student-only="ask-primer-hint">
+                請先播放音訊，再按「我聽完了，可以回答」，才能填寫並投上大屏。
               </p>
               <div className="mt-3 flex flex-col sm:flex-row gap-2.5">
                 <input
