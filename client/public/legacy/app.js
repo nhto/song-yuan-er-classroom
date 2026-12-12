@@ -123,6 +123,7 @@ function goPanel(i, opts) {
   if (typeof dmStop === 'function') dmStop(true);
   if (typeof handleBgm === 'function') handleBgm(i);
   if (i === 7) $('.panel-in', target).classList.add('stagger');
+  if (i === 2) vrPreloadImages();
   if (!opts.fromSync && window.__CLASSROOM_ROLE__ === 'teacher' && window.__classroomBridge && typeof window.__classroomBridge.onPanelChange === 'function') {
     window.__classroomBridge.onPanelChange(i);
   }
@@ -2832,6 +2833,43 @@ $('#btnReset').addEventListener('click', () => {
 /* ============================================================
    關卡三 · 詩題·背景（讀題 → 元二 → 安西 → 3D 地圖 → VR 全景）
 ============================================================ */
+const vrImageCache = new Map();
+function vrPreloadImages() {
+  Object.values(TB_PLACES).forEach((place) => {
+    const url = place.img;
+    if (vrImageCache.has(url)) return;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    vrImageCache.set(url, img);
+  });
+}
+function vrEnsureImage(url, onReady) {
+  let img = vrImageCache.get(url);
+  if (!img) {
+    img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    vrImageCache.set(url, img);
+  }
+  if (img.complete && img.naturalWidth > 0) {
+    onReady();
+    return;
+  }
+  const done = () => {
+    img.removeEventListener('load', done);
+    img.removeEventListener('error', fail);
+    onReady();
+  };
+  const fail = () => {
+    img.removeEventListener('load', done);
+    img.removeEventListener('error', fail);
+    onReady();
+  };
+  img.addEventListener('load', done);
+  img.addEventListener('error', fail);
+}
+
 const TB_PLACES = {
   changan: {
     name: '長安',
@@ -2871,8 +2909,15 @@ function tbShowPlace(key) {
   $('#vrBox').classList.remove('hidden');
   $('#vrName').textContent = p.name;
   $('#vrDesc').textContent = p.desc;
-  $('#vrPan').style.backgroundImage = 'url("' + p.img + '")';
+  const stage = $('#vrStage');
+  const pan = $('#vrPan');
+  if (stage) stage.classList.add('vr-loading');
   vrX = 0; vrDir = 1; vrApply();
+  vrEnsureImage(p.img, () => {
+    if (pan) pan.style.backgroundImage = 'url("' + p.img + '")';
+    if (stage) stage.classList.remove('vr-loading');
+    vrApply();
+  });
 }
 function tbOpenYuan() {
   const box = $('#tbYuan');

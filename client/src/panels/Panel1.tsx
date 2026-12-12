@@ -1,7 +1,7 @@
 /** 關卡二 · 全詩朗讀 */
 export function Panel1() {
   return (
-    <section id="panel-1" className="panel hidden mt-0">
+    <section id="panel-1" className="panel hidden mt-0" data-student-interaction="explore">
         <div className="panel-in">
           <div className="flex flex-wrap items-center gap-3 mb-5">
             <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">貳</span>

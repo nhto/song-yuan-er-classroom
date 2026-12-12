@@ -185,7 +185,9 @@ body.student-session #classroom-mount.student-gate-quiz [data-student-interactio
 body.student-session #classroom-mount.student-gate-match [data-student-interaction='match'],
 body.student-session #classroom-mount.student-gate-match [data-student-interaction='match'] *,
 body.student-session #classroom-mount.student-gate-gift_card [data-student-interaction='gift_card'],
-body.student-session #classroom-mount.student-gate-gift_card [data-student-interaction='gift_card'] * {
+body.student-session #classroom-mount.student-gate-gift_card [data-student-interaction='gift_card'] *,
+body.student-session #classroom-mount [data-student-interaction='explore'],
+body.student-session #classroom-mount [data-student-interaction='explore'] * {
   pointer-events: auto;
   opacity: 1;
 }

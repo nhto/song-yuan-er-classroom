@@ -1,7 +1,7 @@
 /** 關卡三 · 詩題·背景 */
 export function Panel2() {
   return (
-    <section id="panel-2" className="panel hidden">
+    <section id="panel-2" className="panel hidden" data-student-interaction="explore">
         <div className="panel-in">
           <div className="flex flex-wrap items-center gap-3 mb-5">
             <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">叁</span>
