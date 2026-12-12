@@ -432,11 +432,20 @@ Render `render.yaml` **保留**為課堂主機；新增環境變數指向 Worker
 #### P2 細項（Workers Paid）
 
 1. **基礎設施**：建立 D1、`classroom-gift-art` R2、Worker `classroom-api`、AI Gateway（staging／production 各一或共用 + 標頭區分 session）。
+   - [x] 倉庫已加 `workers/classroom-api`（`wrangler.toml` bindings／placeholders）、根目錄 `migrations/0001_gift_cards.sql`
+   - [ ] 需帳號擁有者在 Cloudflare 實際 `d1 create`／`r2 bucket create`、填入 `database_id`、設定 secrets 並 deploy（見 `docs/DEPLOY-CLOUDFLARE.md`）
 2. **API**：`POST /api/ai/item-illustration`、`POST /api/ai/quatrain`、`POST /api/sessions/:id/gift-cards`（唯一約束）、`GET` 列表；驗證 **studentToken**（由 Render 簽發 JWT 或轉發時帶 service token + 學生 id）。
+   - [x] Worker 路由 + Express 代理（`server/routes/ai.js`、`giftCards.js`）；Render 驗 student/teacher token 後以 `SERVICE_TOKEN` 轉發
+   - [x] Feature flag：`USE_CLOUDFLARE_AI=0` 時 AI 回 `fallback`；贈言一次提交改走本機記憶體鏡像
 3. **配額**：每生每 session 圖 ≤2 次、詩生成 ≤3 次；寫入 `ai_generations`；超限 429 + 前端兜底。
+   - [x] Worker D1 + 本機 mirror；前端 429／失敗時改 `makeCustomArt`／`genPoemLines`
 4. **前端**：`app.js` 改呼叫新 API（經同源 Express 代理，避免 CORS）；保留 `makeCustomArt`／`genPoemLines`。
+   - [x] 插圖／七言／一次提交；提交後鎖定表單
 5. **驗收**：關網僅 Worker 不可用時課堂可繼續（兜底）；正常網下 5A-12 提交後 DB 可查、R2 有圖。
+   - [x] 本機／`USE_CLOUDFLARE_AI=0` 兜底與一次提交：`npm test`（server）
+   - [ ] 正式 D1／R2／Workers AI 需部署後 UAT
 6. **文檔**：補 `docs/DEPLOY-CLOUDFLARE.md`（wrangler、bindings、自訂域）。
+   - [x] 已新增
 
 每階段應可獨立驗收、可回滾（P2 可 feature flag：`USE_CLOUDFLARE_AI=0` 回退模板詩／SVG）。
 
@@ -461,9 +470,9 @@ Render `render.yaml` **保留**為課堂主機；新增環境變數指向 Worker
 - [x] 學生畫面隨老師切關卡，無法自行跳關、無法重置（P0：`sync:state` + 學生鎖 `data-tab` / 隱藏重置）
 - [x] 學生僅能在開放時完成：想一想、字詞答題、看圖配詩、贈言提交（P1：老師勾選互動開放 + 學生區 `data-student-interaction`）
 - [x] 老師即時看到每筆作答的 **學號**（P1：`response:new` + 右側 Live Dashboard）
-- [ ] 自訂物品生成 **古風水彩** 圖；贈言生成 **四句七言** 且可編輯
-- [ ] 每位學生贈言 **僅提交一次**；提交後不可再改（除非老師刪除記錄）
-- [ ] 老師可 **批量刪除** 贈言卡並 **下載 PDF**（一頁 4 張）
+- [ ] 自訂物品生成 **古風水彩** 圖；贈言生成 **四句七言** 且可編輯（P2 程式路徑已接；真實 Workers AI／R2 待帳號部署後勾）
+- [x] 每位學生贈言 **僅提交一次**；提交後不可再改（P2：D1／本機 mirror + 前端鎖定；老師刪除重交屬 P3）
+- [ ] 老師可 **批量刪除** 贈言卡並 **下載 PDF**（一頁 4 張）（P3）
 
 ---
 
@@ -489,8 +498,12 @@ Render `render.yaml` **保留**為課堂主機；新增環境變數指向 Worker
 | 模板詩 / 兜底圖 | `genPoemLines`, `makeCustomArt` |
 | React 關卡 | `client/src/panels/Panel0–7.tsx` |
 | 殼層 | `client/src/classroom/ClassroomApp.tsx` |
+| Worker AI／贈言 | `workers/classroom-api/` |
+| Express 代理 | `server/routes/ai.js`, `server/routes/giftCards.js` |
+| D1 遷移 | `migrations/0001_gift_cards.sql` |
+| CF 部署 | `docs/DEPLOY-CLOUDFLARE.md` |
 
 ---
 
-**文件版本**：2026-12-12（納入 Cloudflare Workers Paid／P2 架構）  
-**維護**：隨 Phase 完成更新 API 章節與 OpenAPI（可後補 `docs/openapi.yaml`、`docs/DEPLOY-CLOUDFLARE.md`）。
+**文件版本**：2026-12-12（P2 程式落地：Worker + Express 代理 + 兜底；部署見 `docs/DEPLOY-CLOUDFLARE.md`）  
+**維護**：隨 Phase 完成更新 API 章節與 OpenAPI（可後補 `docs/openapi.yaml`）。

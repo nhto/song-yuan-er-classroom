@@ -15,3 +15,10 @@ services:
         value: production
       - key: NODE_VERSION
         value: "20"
+      # P2 Cloudflare (set after Worker deploy; keep AI off until then)
+      - key: USE_CLOUDFLARE_AI
+        value: "0"
+      - key: CLASSROOM_AI_BASE
+        sync: false
+      - key: CLASSROOM_AI_SERVICE_TOKEN
+        sync: false

@@ -5,7 +5,9 @@ import express from 'express';
 import cors from 'cors';
 import compression from 'compression';
 import sessionsRouter from './routes/sessions.js';
+import aiRouter from './routes/ai.js';
 import { attachSessionHub } from './sessionHub.js';
+import { cloudflareProxyEnabled, useCloudflareAi } from './services/config.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
@@ -24,7 +26,9 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     name: '送元二使安西 · AI互動課堂',
     time: new Date().toISOString(),
-    features: ['sessions', 'socket.io'],
+    features: ['sessions', 'socket.io', 'ai', 'gift-cards'],
+    useCloudflareAi: useCloudflareAi(),
+    cloudflareProxy: cloudflareProxyEnabled(),
   });
 });
 
@@ -54,6 +58,7 @@ app.post('/api/polish', (req, res) => {
 });
 
 app.use('/api/sessions', sessionsRouter);
+app.use('/api/ai', aiRouter);
 
 if (isProd) {
   app.use(express.static(clientDist));

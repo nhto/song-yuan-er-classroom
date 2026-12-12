@@ -35,6 +35,9 @@
 |-----|--------|
 | `NODE_ENV` | `production` |
 | `NODE_VERSION` | `20` |
+| `USE_CLOUDFLARE_AI` | `0`（未部署 Worker 前）；部署後改 `1` |
+| `CLASSROOM_AI_BASE` | Worker URL（見 [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md)） |
+| `CLASSROOM_AI_SERVICE_TOKEN` | 與 Worker `SERVICE_TOKEN` 相同 |
 
 Render 會自動注入 `PORT`；無需手動設定。
 

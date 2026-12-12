@@ -1,0 +1,46 @@
+# Cloudflare Worker: classroom AI + gift-cards (P2)
+# Replace placeholder IDs after creating D1 / R2 in the dashboard or via wrangler.
+# See docs/DEPLOY-CLOUDFLARE.md
+
+name = "classroom-api"
+main = "src/index.js"
+compatibility_date = "2026-03-12"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+# Workers AI binding
+[ai]
+binding = "AI"
+
+# D1 — replace database_id after: wrangler d1 create classroom
+[[d1_databases]]
+binding = "DB"
+database_name = "classroom"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "../../migrations"
+
+# R2 — create bucket: wrangler r2 bucket create classroom-gift-art
+[[r2_buckets]]
+binding = "ART_BUCKET"
+bucket_name = "classroom-gift-art"
+
+# Optional public base for art URLs (custom domain or workers.dev origin).
+# If empty, the Worker serves GET /art/* from R2.
+[vars]
+ART_PUBLIC_BASE = ""
+# Quotas (per student per session)
+ILLUSTRATION_LIMIT = "2"
+QUATRAIN_LIMIT = "3"
+# Model IDs (override without code change)
+IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
+
+# Secrets (set via Dashboard or `wrangler secret put`):
+#   SERVICE_TOKEN          — shared with Render CLASSROOM_AI_SERVICE_TOKEN
+#   AI_GATEWAY_ID          — optional AI Gateway id
+#   FALLBACK_OPENAI_API_KEY — optional Gateway fallback only

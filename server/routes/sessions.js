@@ -5,8 +5,11 @@ import {
   joinSession,
   serializeState,
 } from '../sessionStore.js';
+import giftCardsRouter from './giftCards.js';
 
 const router = Router();
+
+router.use('/:sessionId/gift-cards', giftCardsRouter);
 
 router.post('/', (req, res) => {
   const created = createSession(req);
