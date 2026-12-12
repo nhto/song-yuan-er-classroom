@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 const LEGACY_BODY = '/legacy/body.html';
-const LEGACY_SCRIPT = '/legacy/app.js';
+const LEGACY_SCRIPTS = ['/legacy/presetGiftArt.js', '/legacy/app.js'] as const;
 
 /**
  * Mounts the extracted original classroom markup and boots its vanilla JS.
@@ -15,8 +15,20 @@ export function LegacyClassroom() {
     const shell = shellRef.current;
     if (!shell) return;
 
-    let scriptEl: HTMLScriptElement | null = null;
+    const scriptEls: HTMLScriptElement[] = [];
     let cancelled = false;
+
+    function loadScript(src: string): Promise<void> {
+      return new Promise<void>((resolve, reject) => {
+        const scriptEl = document.createElement('script');
+        scriptEl.src = src;
+        scriptEl.async = false;
+        scriptEl.onload = () => resolve();
+        scriptEl.onerror = () => reject(new Error(`Failed to load ${src}`));
+        document.body.appendChild(scriptEl);
+        scriptEls.push(scriptEl);
+      });
+    }
 
     async function boot() {
       try {
@@ -28,14 +40,10 @@ export function LegacyClassroom() {
         shell.innerHTML = html;
         shell.className = 'bg-canvas paper-tex min-h-screen';
 
-        await new Promise<void>((resolve, reject) => {
-          scriptEl = document.createElement('script');
-          scriptEl.src = LEGACY_SCRIPT;
-          scriptEl.async = false;
-          scriptEl.onload = () => resolve();
-          scriptEl.onerror = () => reject(new Error(`Failed to load ${LEGACY_SCRIPT}`));
-          document.body.appendChild(scriptEl);
-        });
+        for (const src of LEGACY_SCRIPTS) {
+          if (cancelled) return;
+          await loadScript(src);
+        }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         if (!cancelled) setError(msg);
@@ -48,7 +56,9 @@ export function LegacyClassroom() {
 
     return () => {
       cancelled = true;
-      if (scriptEl?.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+      for (const scriptEl of scriptEls) {
+        if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+      }
       shell.innerHTML = '';
     };
   }, []);
