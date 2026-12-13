@@ -559,14 +559,18 @@ function wallLikeRowHtml(it) {
   const canLike = canStudentLikeWallEntry(it);
   const onClass = it.likedByMe ? ' wall-like-on' : '';
   const label = it.likedByMe ? '已讚' : '點讚';
-  if (!canLike && count === 0) return '';
-  const btn = canLike
-    ? '<button type="button" class="wall-like-btn' + onClass + '" data-wall-like="' + esc(it.responseId) + '" aria-pressed="' + (it.likedByMe ? 'true' : 'false') + '">' +
+  if (canLike) {
+    return '<div class="mt-3 flex items-center gap-2">' +
+      '<button type="button" class="wall-like-btn' + onClass + '" data-wall-like="' + esc(it.responseId) + '" aria-pressed="' + (it.likedByMe ? 'true' : 'false') + '">' +
         '<span class="wall-like-icon" aria-hidden="true">♥</span> ' + label +
-        (count > 0 ? ' <span class="wall-like-count">' + count + '</span>' : '') +
-      '</button>'
-    : '<span class="wall-like-readonly"><span class="wall-like-icon" aria-hidden="true">♥</span> ' + count + '</span>';
-  return '<div class="mt-3 flex items-center gap-2">' + btn + '</div>';
+        ' <span class="wall-like-count">' + count + '</span>' +
+      '</button></div>';
+  }
+  const hot = count > 0 ? ' wall-like-readonly-hot' : '';
+  return '<div class="mt-3 flex items-center gap-2">' +
+    '<span class="wall-like-readonly' + hot + '" title="點讚數">' +
+      '<span class="wall-like-icon" aria-hidden="true">♥</span> ' + count +
+    '</span></div>';
 }
 function addWallEntry(entry) {
   state.wall.push({
@@ -589,6 +593,13 @@ function wallHtmlBody(innerHtml, displayId) {
 function classroomWallLike(responseId) {
   const bridge = window.__classroomBridge;
   if (!bridge || typeof bridge.onWallLike !== 'function') return;
+  const entry = state.wall.find((w) => w.responseId === responseId);
+  if (entry && canStudentLikeWallEntry(entry)) {
+    const wasLiked = !!entry.likedByMe;
+    entry.likedByMe = !wasLiked;
+    entry.likeCount = Math.max(0, (Number(entry.likeCount) || 0) + (entry.likedByMe ? 1 : -1));
+    renderWall();
+  }
   bridge.onWallLike(responseId);
 }
 window.classroomApplyWallLikeUpdate = function (payload) {
@@ -598,7 +609,7 @@ window.classroomApplyWallLikeUpdate = function (payload) {
   for (const w of state.wall) {
     if (w.responseId !== payload.responseId) continue;
     w.likeCount = Number(payload.likeCount) || 0;
-    if (payload.actorDisplayId && me && payload.actorDisplayId === me && typeof payload.likedByMe === 'boolean') {
+    if (me && payload.actorDisplayId === me && typeof payload.likedByMe === 'boolean') {
       w.likedByMe = payload.likedByMe;
     }
     touched = true;
@@ -851,6 +862,21 @@ async function avatarPlayAll() {
 }
 const btnNextStep = $('#btnNextStep');
 if (btnNextStep) btnNextStep.addEventListener('click', classroomGoNextStep);
+const btnTeacherGiftSkip = $('#btnTeacherGiftSkip');
+if (btnTeacherGiftSkip) btnTeacherGiftSkip.addEventListener('click', () => {
+  if (window.__CLASSROOM_ROLE__ === 'student') return;
+  const next = Math.min(7, state.panel + 1);
+  if (next === state.panel) {
+    toast('已經是最後一關');
+    return;
+  }
+  if (window.__CLASSROOM_ROLE__ === 'teacher') classroomGoNextStep();
+  else {
+    goPanel(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  toast('已略過贈言創作，進入下一關');
+});
 
 const btnAvatarTalk = $('#btnAvatarTalk');
 if (btnAvatarTalk) btnAvatarTalk.addEventListener('click', avatarPlayAll);
@@ -1125,15 +1151,6 @@ function renderComic() {
   });
   wrap.classList.remove('hidden');
 }
-$('#btnMatchReset').addEventListener('click', () => {
-  matchResponseSent = false;
-  state.matched = {}; state.pickedScene = null;
-  $('#matchFb').classList.add('hidden');
-  const cw = $('#comicWrap'); if (cw) cw.classList.add('hidden');
-  renderScenes(); renderMatchLines(); tallyMatch();
-  toast('已清空重新配對');
-});
-
 /* ============================================================
    關卡四 · 字詞闖關
 ============================================================ */
@@ -1478,6 +1495,36 @@ $('#btnQuizRetry').addEventListener('click', () => {
 /* ============================================================
    關卡五 · 意象探秘（教學 → 遊戲 → 品析）
 ============================================================ */
+function analysisUiSnapshot() {
+  return {
+    teachOpen: Array.from(state.teachOpen),
+    moodOpen: Array.from(state.moodOpen),
+    cupStep: state.cupStep,
+    structOpen: Array.from(state.structOpen),
+  };
+}
+function syncClassroomAnalysis() {
+  if (window.__CLASSROOM_ROLE__ !== 'teacher') return;
+  const bridge = window.__classroomBridge;
+  if (!bridge || typeof bridge.onAnalysisPatch !== 'function') return;
+  bridge.onAnalysisPatch({ imgStep: state.imgStep, analysisUi: analysisUiSnapshot() });
+}
+function refreshImgStageViews() {
+  if (state.imgStep === 1) renderTeachMap();
+  else if (state.imgStep === 2) renderMood();
+  else if (state.imgStep === 3) renderCup();
+  else if (state.imgStep === 4) renderStruct();
+}
+window.__classroomApplyAnalysisUi = function (ui) {
+  if (!ui || typeof ui !== 'object') return;
+  state.teachOpen = new Set(Array.isArray(ui.teachOpen) ? ui.teachOpen : []);
+  state.moodOpen = new Set(Array.isArray(ui.moodOpen) ? ui.moodOpen : []);
+  state.cupStep = typeof ui.cupStep === 'number'
+    ? Math.max(0, Math.min(4, Math.floor(ui.cupStep)))
+    : 0;
+  state.structOpen = new Set(Array.isArray(ui.structOpen) ? ui.structOpen : []);
+  refreshImgStageViews();
+};
 /* ---------- 第一步 · 認識意象：柳與酒（按一下展開） ---------- */
 const IMG_MAP = [
   {
@@ -1531,6 +1578,7 @@ function renderTeachMap() {
       const before = state.teachOpen.size;
       state.teachOpen.add(m.k);
       renderTeachMap();
+      syncClassroomAnalysis();
       if (before < IMG_MAP.length && state.teachOpen.size === IMG_MAP.length) {
         addScore(1, '柳與酒都看懂了 +1 ★');
       }
@@ -1755,6 +1803,7 @@ function renderMood() {
         const before = state.moodOpen.size;
         state.moodOpen.add(m.k);
         renderMood();
+        syncClassroomAnalysis();
         if (before < MOOD_CARDS.length && state.moodOpen.size === MOOD_CARDS.length) {
           addScore(1, '景情分析完成 +1 ★');
         }
@@ -1861,6 +1910,7 @@ function renderStruct() {
       const before = state.structOpen.size;
       state.structOpen.add(n.k);
       renderStruct();
+      syncClassroomAnalysis();
       if (before < total && state.structOpen.size === total) {
         addScore(1, '詩情結構圖拼好了 +1 ★');
       }
@@ -1902,33 +1952,35 @@ function showImgStage(s, opts) {
     if (el) el.classList.toggle('hidden', Number(k) !== s);
   });
   renderImgSteps();
-  if (!opts.fromSync && window.__CLASSROOM_ROLE__ === 'teacher' && window.__classroomBridge && typeof window.__classroomBridge.onImgStepChange === 'function') {
-    window.__classroomBridge.onImgStepChange(s);
-  }
 }
 window.__classroomApplyImgStep = function (step) {
   const s = Number(step);
   if (!Number.isFinite(s) || s < 1 || s > 4) return;
   showImgStage(s, { fromSync: true });
+  refreshImgStageViews();
 };
 if ($('#btnGoGame')) $('#btnGoGame').addEventListener('click', () => {
   showImgStage(2);
+  syncClassroomAnalysis();
   toast('第二步 · 景與情：看景，猜心情');
 });
 if ($('#btnGoMood')) $('#btnGoMood').addEventListener('click', () => {
   showImgStage(3);
   if (state.cupStep === 0) { state.cupStep = 1; renderCup(); }
+  syncClassroomAnalysis();
   toast('第三步 · 那一杯酒：含義與背後原因');
 });
 if ($('#btnCupNext')) $('#btnCupNext').addEventListener('click', () => {
   if (state.cupStep < CUP_LAYERS.length) {
     state.cupStep++;
     renderCup();
+    syncClassroomAnalysis();
     if (state.cupStep === CUP_LAYERS.length) addScore(1, '讀懂那一杯酒 +1 ★');
   }
 });
 if ($('#btnGoStruct')) $('#btnGoStruct').addEventListener('click', () => {
   showImgStage(4);
+  syncClassroomAnalysis();
   toast('第四步 · 詩情結構圖：三層詩句，匯成一個「情」');
 });
 if ($('#btnGoNext')) $('#btnGoNext').addEventListener('click', () => {
@@ -3304,6 +3356,35 @@ function bindGiftWriters() {
 /* ============================================================
    關卡七 · 全詩結構圖（中心放射思維導圖）
 ============================================================ */
+function structureMapUiSnapshot() {
+  return {
+    mapOpen: Array.from(state.mapOpen),
+    mapLeaves: Array.from(state.mapLeaves),
+    mapSel: state.mapSel === undefined || state.mapSel === null ? null : state.mapSel,
+  };
+}
+function syncClassroomStructureMap() {
+  if (window.__CLASSROOM_ROLE__ !== 'teacher') return;
+  const bridge = window.__classroomBridge;
+  if (!bridge || typeof bridge.onStructureMapPatch !== 'function') return;
+  bridge.onStructureMapPatch({ structureMapUi: structureMapUiSnapshot() });
+}
+function applyStructureMapUiFromSync(ui) {
+  if (!ui || typeof ui !== 'object') return;
+  const open = Array.isArray(ui.mapOpen) ? ui.mapOpen.filter((n) => Number.isFinite(n)).map((n) => Math.floor(n)) : [];
+  const leaves = Array.isArray(ui.mapLeaves) ? ui.mapLeaves.filter((n) => Number.isFinite(n)).map((n) => Math.floor(n)) : [];
+  state.mapOpen = new Set(open);
+  state.mapLeaves = new Set(leaves);
+  if (ui.mapSel === null || ui.mapSel === undefined) state.mapSel = null;
+  else {
+    const sel = Math.floor(Number(ui.mapSel));
+    state.mapSel = Number.isFinite(sel) ? sel : null;
+  }
+  if ($('#branchBox')) renderBranches();
+  tallyMap();
+}
+window.__classroomApplyStructureMapUi = applyStructureMapUiFromSync;
+
 const MM_IMG = {
   willow: 'https://gips2.baidu.com/it/u=1742995282,1533200180&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1280&h=720',
   wine: 'https://gips1.baidu.com/it/u=497563624,1938710013&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1280&h=720',
@@ -3408,11 +3489,13 @@ function renderBranches() {
       state.mapOpen.add(next);
       renderBranches();
       tallyMap();
+      syncClassroomStructureMap();
       toast('再按一下「' + BRANCHES[next].k + '」，展開它的要點分支');
     } else {
       state.mapSel = null;
       renderBranches();
       renderMapDetail();
+      syncClassroomStructureMap();
     }
   });
   box.querySelectorAll('.mm-node[data-i]').forEach(node => {
@@ -3427,6 +3510,7 @@ function renderBranches() {
       renderBranches();
       renderMapDetail();
       tallyMap();
+      syncClassroomStructureMap();
     });
   });
   renderMapDetail();
@@ -3456,28 +3540,6 @@ function tallyMap() {
   else if (state.mapOpen.size < BRANCHES.length) el.textContent = '已長出 ' + state.mapOpen.size + ' / 4 個分支卡，再按中央詩題繼續';
   else el.textContent = '第二步：按各分支卡，展開後面的要點（' + state.mapLeaves.size + ' / 4）';
 }
-$('#btnGapCheck').addEventListener('click', () => {
-  const a = $('#gap1').value.trim().replace(/\s/g, ''), b = $('#gap2').value.trim().replace(/\s/g, '');
-  const fb = $('#gapFb');
-  fb.classList.remove('hidden');
-  const ok1 = /景/.test(a) || /清新|清|雨|柳/.test(a);
-  const ok2 = /不捨|不舍|捨不得|舍不得|難捨|难舍/.test(b);
-  if (ok1 && ok2) {
-    fb.className = 'mt-3 text-[21px] leading-relaxed text-[#3f7a63]';
-    fb.innerHTML = '✓ 很好！<b>以景襯不捨之情</b>——前兩句寫景，後兩句抒情。';
-    addScore(2, '主旨填空正確 +2 ★');
-  } else {
-    fb.className = 'mt-3 text-[21px] leading-relaxed text-[#b3402f]';
-    fb.innerHTML = '請再想想：第一個空填「景」（所寫之景），第二個空填「不捨」（所抒之情）。參考答案——<b>以景襯不捨之情</b>。';
-    addScore(1, '嘗試作答 +1 ★');
-  }
-});
-$('#btnGapClear').addEventListener('click', () => {
-  $('#gap1').value = ''; $('#gap2').value = '';
-  $('#gapFb').classList.add('hidden');
-  toast('已清空填空');
-});
-
 /* ============ 重置 ============ */
 $('#btnReset').addEventListener('click', () => {
   stopSpeak();
@@ -3498,14 +3560,13 @@ $('#btnReset').addEventListener('click', () => {
   state.poem = null; state.poemAI = null; state.poemKeys = [];
   setGiftFormLocked(false);
   state.mapOpen = new Set(); state.mapLeaves = new Set(); state.mapBase = 0; state.mapSel = null;
-  ['#askInput', '#cardTo', '#cardFrom', '#cardText', '#itemCustom', '#gap1', '#gap2'].forEach(s => { if ($(s)) $(s).value = ''; });
+  ['#askInput', '#cardTo', '#cardFrom', '#cardText', '#itemCustom'].forEach(s => { if ($(s)) $(s).value = ''; });
   $('#polishBox').classList.add('hidden');
   $('#poemSheet').classList.add('hidden');
   $('#poemSheet').innerHTML = '';
   $('#itemInfo').classList.add('hidden');
   $('#itemInfo').innerHTML = '';
   $('#matchFb').classList.add('hidden');
-  $('#gapFb').classList.add('hidden');
   $('#quizFb').classList.add('hidden');
   if ($('#quizSummary')) { $('#quizSummary').classList.add('hidden'); $('#quizSummary').innerHTML = ''; }
   $('#wordCard').classList.add('hidden');

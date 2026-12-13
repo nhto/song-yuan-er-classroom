@@ -3,10 +3,17 @@ export function Panel6() {
   return (
     <section id="panel-6" className="panel hidden">
       <div className="panel-in">
-        <div className="flex flex-wrap items-center gap-3 mb-5">
-          <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">柒</span>
-          <h2 className="display text-[29px] md:text-[36px] font-bold">延伸創作 · 離別贈言卡</h2>
-          <span className="chip px-3 py-1 text-[16px] text-[#6d6152]">4.5 分鐘</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">柒</span>
+            <h2 className="display text-[29px] md:text-[36px] font-bold">延伸創作 · 離別贈言卡</h2>
+            <span className="chip px-3 py-1 text-[16px] text-[#6d6152]">4.5 分鐘</span>
+          </div>
+          <div data-teacher-only="gift-skip">
+            <button id="btnTeacherGiftSkip" type="button" className="btn btn-primary px-5 py-2.5 text-[19px]">
+              略過創作 · 下一關 →
+            </button>
+          </div>
         </div>
 
         <audio id="bgmAud" loop preload="metadata" src="/legacy/assets/body-001-367974c979d8.mp3" />

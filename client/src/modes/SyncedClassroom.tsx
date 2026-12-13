@@ -5,6 +5,8 @@ import {
   applyInteractionGates,
   applySyncedPanel,
   applySyncedImgStep,
+  applySyncedAnalysisUi,
+  applySyncedStructureMapUi,
   applySyncedQuizStage,
   installClassroomBridge,
   syncTeacherReleaseAskButton,
@@ -12,7 +14,14 @@ import {
   syncTeacherStartQuizButton,
   teardownClassroomBridge,
 } from '../session/classroomBridge';
-import type { ClassroomRole, InteractionType, SessionState, SubmitPayload } from '../session/types';
+import type {
+  AnalysisUiState,
+  StructureMapUiState,
+  ClassroomRole,
+  InteractionType,
+  SessionState,
+  SubmitPayload,
+} from '../session/types';
 import { useSessionSocket } from '../session/useSessionSocket';
 import { getDisplayId } from '../session/sessionStorage';
 import { LiveDashboard } from '../teacher/LiveDashboard';
@@ -35,6 +44,8 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     setSessionState(state);
     applySyncedPanel(state.panel);
     applySyncedImgStep(state.imgStep);
+    applySyncedAnalysisUi(state.analysisUi);
+    applySyncedStructureMapUi(state.structureMapUi);
     applySyncedQuizStage(state.quizStage);
     applyAskReleased(!!state.askReleased);
     applyInteractionGates(state.interactionGates);
@@ -90,6 +101,20 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     [patchState],
   );
 
+  const handleTeacherAnalysisPatch = useCallback(
+    (patch: { imgStep?: number; analysisUi?: AnalysisUiState }) => {
+      patchState(patch);
+    },
+    [patchState],
+  );
+
+  const handleTeacherStructureMapPatch = useCallback(
+    (patch: { structureMapUi: StructureMapUiState }) => {
+      patchState(patch);
+    },
+    [patchState],
+  );
+
   const handleTeacherQuizStageChange = useCallback(
     (quizStage: boolean) => {
       patchState({ quizStage });
@@ -138,6 +163,8 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
   const bridgeHandlersRef = useRef({
     handleTeacherPanelChange,
     handleTeacherImgStepChange,
+    handleTeacherAnalysisPatch,
+    handleTeacherStructureMapPatch,
     handleTeacherQuizStageChange,
     handleTeacherReleaseAsk,
     handleSubmitResponse,
@@ -148,6 +175,8 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
   bridgeHandlersRef.current = {
     handleTeacherPanelChange,
     handleTeacherImgStepChange,
+    handleTeacherAnalysisPatch,
+    handleTeacherStructureMapPatch,
     handleTeacherQuizStageChange,
     handleTeacherReleaseAsk,
     handleSubmitResponse,
@@ -168,6 +197,10 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
         role === 'teacher' ? (panel) => h.handleTeacherPanelChange(panel) : undefined,
       onTeacherReleaseAsk: role === 'teacher' ? () => h.handleTeacherReleaseAsk() : undefined,
       onTeacherImgStepChange: role === 'teacher' ? (step) => h.handleTeacherImgStepChange(step) : undefined,
+      onTeacherAnalysisPatch:
+        role === 'teacher' ? (patch) => h.handleTeacherAnalysisPatch(patch) : undefined,
+      onTeacherStructureMapPatch:
+        role === 'teacher' ? (patch) => h.handleTeacherStructureMapPatch(patch) : undefined,
       onTeacherQuizStageChange:
         role === 'teacher' ? (quizStage) => h.handleTeacherQuizStageChange(quizStage) : undefined,
       onSubmitResponse: role === 'student' ? (body) => h.handleSubmitResponse(body) : undefined,

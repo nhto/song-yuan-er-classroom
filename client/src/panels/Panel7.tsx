@@ -25,24 +25,6 @@ export function Panel7() {
             </div>
     
             <div className="mm-detail" id="mmDetail"></div>
-    
-            <div className="mt-5 px-4 py-4 rounded-xl border border-[rgba(179,64,47,.3)] bg-[rgba(179,64,47,.05)]">
-              <p className="text-[18px] text-[#8a7a62]">填空 · 寫出主旨</p>
-              <p className="text-[22px] mt-1.5">
-                以
-                <input id="gap1" type="text" maxLength="6" placeholder="?"
-                       className="w-[74px] px-2 py-1 text-center text-[22px] rounded-lg border border-[rgba(120,96,60,.35)] bg-white focus:outline-none focus:border-[rgba(179,64,47,.7)]" />
-                襯
-                <input id="gap2" type="text" maxLength="6" placeholder="?"
-                       className="w-[74px] px-2 py-1 text-center text-[22px] rounded-lg border border-[rgba(120,96,60,.35)] bg-white focus:outline-none focus:border-[rgba(179,64,47,.7)]" />
-                之情。
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2.5">
-                <button id="btnGapCheck" className="btn btn-primary px-5 py-2 text-[19px]">對答案</button>
-                <button id="btnGapClear" className="btn btn-ghost px-5 py-2 text-[19px]">清空</button>
-              </div>
-              <div id="gapFb" className="hidden mt-3 text-[21px] leading-relaxed"></div>
-            </div>
           </div>
     
           <div className="mt-6">

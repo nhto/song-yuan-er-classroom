@@ -107,7 +107,7 @@ export function GiftCardManager({ enabled = true }: GiftCardManagerProps) {
           刪除選取
         </button>
         <button type="button" className="gift-mgr-btn gift-mgr-btn--primary" onClick={() => void handlePrint()}>
-          下載列印檔（4 張／頁）
+          下載 PDF（4 張／頁）
         </button>
         <button type="button" className="gift-mgr-btn" onClick={() => void handleReport()}>
           課後報表 JSON

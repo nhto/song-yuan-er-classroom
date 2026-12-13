@@ -15,6 +15,72 @@ function defaultInteractionGates() {
   };
 }
 
+function defaultAnalysisUi() {
+  return {
+    teachOpen: [],
+    moodOpen: [],
+    cupStep: 0,
+    structOpen: [],
+  };
+}
+
+function defaultStructureMapUi() {
+  return {
+    mapOpen: [],
+    mapLeaves: [],
+    mapSel: null,
+  };
+}
+
+function normalizeIndexList(arr, maxExclusive) {
+  if (!Array.isArray(arr)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const v of arr) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) continue;
+    const i = Math.floor(v);
+    if (i < 0 || i >= maxExclusive || seen.has(i)) continue;
+    seen.add(i);
+    out.push(i);
+  }
+  return out;
+}
+
+function normalizeStructureMapUi(ui) {
+  const base = defaultStructureMapUi();
+  if (!ui || typeof ui !== 'object') return base;
+  let mapSel = base.mapSel;
+  if (ui.mapSel === null) mapSel = null;
+  else if (typeof ui.mapSel === 'number' && Number.isFinite(ui.mapSel)) {
+    const i = Math.floor(ui.mapSel);
+    mapSel = i >= 0 && i < 4 ? i : null;
+  }
+  return {
+    mapOpen: normalizeIndexList(ui.mapOpen, 4),
+    mapLeaves: normalizeIndexList(ui.mapLeaves, 4),
+    mapSel,
+  };
+}
+
+function normalizeStringList(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.filter((k) => typeof k === 'string' && k.length > 0);
+}
+
+function normalizeAnalysisUi(ui) {
+  const base = defaultAnalysisUi();
+  if (!ui || typeof ui !== 'object') return base;
+  return {
+    teachOpen: normalizeStringList(ui.teachOpen),
+    moodOpen: normalizeStringList(ui.moodOpen),
+    cupStep:
+      typeof ui.cupStep === 'number'
+        ? Math.max(0, Math.min(4, Math.floor(ui.cupStep)))
+        : base.cupStep,
+    structOpen: normalizeStringList(ui.structOpen),
+  };
+}
+
 function defaultState() {
   return {
     panel: 0,
@@ -22,6 +88,8 @@ function defaultState() {
     interactionGates: defaultInteractionGates(),
     askReleased: false,
     imgStep: 1,
+    analysisUi: defaultAnalysisUi(),
+    structureMapUi: defaultStructureMapUi(),
     quizStage: false,
   };
 }
@@ -138,6 +206,29 @@ export function patchSessionState(session, patch) {
   if (typeof patch.imgStep === 'number') {
     session.state.imgStep = Math.max(1, Math.min(4, Math.floor(patch.imgStep)));
   }
+  if (patch.analysisUi && typeof patch.analysisUi === 'object') {
+    const cur = normalizeAnalysisUi(session.state.analysisUi);
+    const p = patch.analysisUi;
+    if (Array.isArray(p.teachOpen)) cur.teachOpen = normalizeStringList(p.teachOpen);
+    if (Array.isArray(p.moodOpen)) cur.moodOpen = normalizeStringList(p.moodOpen);
+    if (typeof p.cupStep === 'number') {
+      cur.cupStep = Math.max(0, Math.min(4, Math.floor(p.cupStep)));
+    }
+    if (Array.isArray(p.structOpen)) cur.structOpen = normalizeStringList(p.structOpen);
+    session.state.analysisUi = cur;
+  }
+  if (patch.structureMapUi && typeof patch.structureMapUi === 'object') {
+    const cur = normalizeStructureMapUi(session.state.structureMapUi);
+    const p = patch.structureMapUi;
+    if (Array.isArray(p.mapOpen)) cur.mapOpen = normalizeIndexList(p.mapOpen, 4);
+    if (Array.isArray(p.mapLeaves)) cur.mapLeaves = normalizeIndexList(p.mapLeaves, 4);
+    if (p.mapSel === null) cur.mapSel = null;
+    else if (typeof p.mapSel === 'number' && Number.isFinite(p.mapSel)) {
+      const i = Math.floor(p.mapSel);
+      cur.mapSel = i >= 0 && i < 4 ? i : null;
+    }
+    session.state.structureMapUi = cur;
+  }
   if (typeof patch.quizStage === 'boolean') {
     session.state.quizStage = patch.quizStage;
   }
@@ -154,6 +245,8 @@ export function serializeState(state) {
     },
     askReleased: !!state.askReleased,
     imgStep: typeof state.imgStep === 'number' ? state.imgStep : 1,
+    analysisUi: normalizeAnalysisUi(state.analysisUi),
+    structureMapUi: normalizeStructureMapUi(state.structureMapUi),
     quizStage: !!state.quizStage,
   };
 }

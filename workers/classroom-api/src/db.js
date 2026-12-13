@@ -98,7 +98,7 @@ export async function listGiftCards(db, sessionId) {
     .prepare(
       `SELECT id, session_id, student_id, display_id,
               to_name, from_name, message, item_name,
-              art_url, poem_lines, submitted_at
+              art_url, poem_lines, html_snapshot, submitted_at
        FROM gift_cards
        WHERE session_id = ? AND deleted_at IS NULL
        ORDER BY submitted_at DESC`,
@@ -156,6 +156,7 @@ export function mapGiftRow(row) {
     itemName: row.item_name,
     artUrl: row.art_url,
     poemLines,
+    htmlSnapshot: row.html_snapshot || null,
     submittedAt: row.submitted_at,
   };
 }

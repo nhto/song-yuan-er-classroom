@@ -142,6 +142,10 @@ body.classroom-synced.teacher-session #btnNextStep {
   display: inline-flex !important;
 }
 
+body.classroom-synced.teacher-session #btnTeacherGiftSkip {
+  display: inline-flex !important;
+}
+
 body.classroom-synced.teacher-session #btnTeacherStartQuiz {
   display: inline-flex !important;
 }
@@ -227,6 +231,16 @@ body.student-session #classroom-mount #panel-5 * {
   user-select: none;
 }
 
+/* 全詩結構圖（關卡 8）：學生跟隨老師同步 */
+body.student-session #classroom-mount #panel-7 #branchBox,
+body.student-session #classroom-mount #panel-7 #branchBox *,
+body.student-session #classroom-mount #panel-7 #mmDetail,
+body.student-session #classroom-mount #panel-7 #mmDetail * {
+  pointer-events: none !important;
+  cursor: default !important;
+  user-select: none;
+}
+
 /* 全詩朗讀（關卡 2 · panel-1）：學生僅觀看，由老師示範點讀 */
 body.student-session #classroom-mount #panel-1,
 body.student-session #classroom-mount #panel-1 * {
@@ -251,9 +265,11 @@ body.student-session #btnWallClear {
   opacity: 0.45 !important;
 }
 
+body.student-session #classroom-wall .wall-like-btn,
 body.student-session #classroom-mount #wallBox .wall-like-btn {
   pointer-events: auto !important;
   opacity: 1 !important;
+  cursor: pointer !important;
 }
 
 .live-dashboard {

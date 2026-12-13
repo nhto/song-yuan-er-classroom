@@ -24,9 +24,6 @@ export function Panel4() {
     
               <div className="mt-4 space-y-2.5" id="matchLines"></div>
     
-              <div className="mt-5 flex flex-wrap gap-2.5">
-                <button id="btnMatchReset" className="btn btn-ghost px-5 py-2.5 text-[21px]">重新配對</button>
-              </div>
               <div id="matchFb" className="hidden mt-4 card-soft px-4 py-4 text-[21px] leading-relaxed"></div>
     
               {/* 四格漫畫：四組配對完成後，四幅畫面依詩句順序排成 2×2 田字格，圖下對句 */}

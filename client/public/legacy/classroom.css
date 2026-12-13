@@ -775,7 +775,9 @@
     border-color:rgba(179,64,47,.65);
     color:#b3402f;
   }
-  .wall-like-readonly{ font-size:17px; color:#8a7a62; }
+  .wall-like-readonly{ font-size:17px; color:#8a7a62; display:inline-flex; align-items:center; gap:.35rem; }
+  .wall-like-readonly-hot{ color:#b3402f; font-weight:600; }
+  .wall-like-count{ font-variant-numeric:tabular-nums; }
   .wall-like-icon{ font-size:18px; line-height:1; }
 
   /* 提示條 */

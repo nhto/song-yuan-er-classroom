@@ -4,6 +4,21 @@ export type InteractionType = 'ask' | 'quiz' | 'match' | 'gift_card';
 
 export type InteractionGates = Record<InteractionType, boolean>;
 
+/** 品析詩情（關卡 6）各子步驟內的展開進度，跟隨老師操作同步 */
+export type AnalysisUiState = {
+  teachOpen: string[];
+  moodOpen: string[];
+  cupStep: number;
+  structOpen: string[];
+};
+
+/** 全詩結構圖（關卡 8）分支展開進度，跟隨老師操作同步 */
+export type StructureMapUiState = {
+  mapOpen: number[];
+  mapLeaves: number[];
+  mapSel: number | null;
+};
+
 export type SessionState = {
   panel: number;
   visited: number[];
@@ -12,6 +27,10 @@ export type SessionState = {
   askReleased?: boolean;
   /** 品析詩情（關卡 6）子步驟 1–4，由老師操控 */
   imgStep?: number;
+  /** 品析詩情各步內點擊展開狀態 */
+  analysisUi?: AnalysisUiState;
+  /** 全詩結構圖展開與選取狀態 */
+  structureMapUi?: StructureMapUiState;
   /** 字詞·詩句（關卡 4）第二步問答，老師按下「開始字詞問答」後全班同步 */
   quizStage?: boolean;
 };

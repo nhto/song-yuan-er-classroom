@@ -7,7 +7,7 @@ import {
   softDeleteLocalGiftCards,
   resolveLocalGiftCardsForPrint,
 } from '../services/localGiftStore.js';
-import { buildGiftCardsPrintHtml } from '../services/giftPrint.js';
+import { buildGiftCardCellHtml, buildGiftCardsPrintHtml } from '../services/giftPrint.js';
 
 describe('gift card delete and print (P3)', () => {
   beforeEach(() => resetLocalGiftStore());
@@ -47,8 +47,11 @@ describe('gift card delete and print (P3)', () => {
     }
     const cards = resolveLocalGiftCardsForPrint('s2');
     const html = buildGiftCardsPrintHtml('s2', cards);
-    assert.match(html, /card 1/);
+    assert.match(html, /致　/);
+    assert.match(html, /msg 1/);
     assert.match(html, /grid/);
     assert.equal((html.match(/class="page"/g) || []).length, 2);
+    const cell = buildGiftCardCellHtml(cards[0]);
+    assert.match(cell, /card-face/);
   });
 });
