@@ -34,7 +34,7 @@ describe('gift card delete and print (P3)', () => {
     assert.equal(again.status, 201);
   });
 
-  it('builds print html with four cells per page', () => {
+  it('builds print html with one card per page using snapshots', () => {
     for (let i = 1; i <= 5; i++) {
       submitLocalGiftCard({
         sessionId: 's2',
@@ -42,16 +42,34 @@ describe('gift card delete and print (P3)', () => {
         displayId: `4A-${i}`,
         message: `msg ${i}`,
         itemName: '柳',
-        htmlSnapshot: `<p>card ${i}</p>`,
+        toName: `友${i}`,
+        fromName: `生${i}`,
+        htmlSnapshot: `<div class="card-face"><p class="display">snap ${i}</p></div>`,
       });
     }
     const cards = resolveLocalGiftCardsForPrint('s2');
     const html = buildGiftCardsPrintHtml('s2', cards);
-    assert.match(html, /致　/);
-    assert.match(html, /msg 1/);
-    assert.match(html, /grid/);
-    assert.equal((html.match(/class="page"/g) || []).length, 2);
+    assert.match(html, /snap 1/);
+    assert.match(html, /card-wrap/);
+    assert.equal((html.match(/class="page"/g) || []).length, 5);
     const cell = buildGiftCardCellHtml(cards[0]);
     assert.match(cell, /card-face/);
+    assert.match(cell, /snap 1/);
+  });
+
+  it('falls back to field rebuild when snapshot missing', () => {
+    const cell = buildGiftCardCellHtml({
+      displayId: '4A-9',
+      toName: '元二',
+      fromName: '王維',
+      message: '願你一路晴好',
+      itemName: '柳',
+      poemLines: ['渭城朝雨裛輕塵', '客舍青青柳色新'],
+      artUrl: 'https://example.com/art.jpg',
+    });
+    assert.match(cell, /致　元二/);
+    assert.match(cell, /願你一路晴好/);
+    assert.match(cell, /渭城朝雨裛輕塵/);
+    assert.match(cell, /card-art/);
   });
 });
