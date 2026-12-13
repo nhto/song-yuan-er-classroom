@@ -930,10 +930,10 @@ const POEM_SPEAK = ['渭城朝雨意輕塵', '客舍青青柳色新', '勸君更
 function clearSpeaking() { $all('.poem-line').forEach(p => p.classList.remove('is-speaking')); }
 /* ===== AI 數字人 · 王維逐句朗讀 ===== */
 const DM_SRC = [
-  '/legacy/assets/js-001-170f1aaf091e.mp4',
-  '/legacy/assets/js-002-764c565955fd.mp4',
-  '/legacy/assets/js-003-4b6e07d7fde5.mp4',
-  '/legacy/assets/js-004-2bdc97ac4dc7.mp4'
+  '/legacy/assets/js-001-cf4a037c1f1a.mp4',
+  '/legacy/assets/js-002-c0f44baaf01f.mp4',
+  '/legacy/assets/js-003-ae6136531433.mp4',
+  '/legacy/assets/js-004-30e7aaf184ba.mp4'
 ];
 let dmSeq = false, dmIdx = -1;
 function dmVideoEl() { return document.getElementById('dmVideo'); }
