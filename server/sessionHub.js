@@ -4,6 +4,9 @@ import {
   addStudentScore,
   getStudentScoreSnapshot,
   listResponses,
+  listWallResponsesWithLikes,
+  toggleWallResponseLike,
+  withWallLikeMeta,
   patchSessionState,
   resolveToken,
   serializeScores,
@@ -57,11 +60,15 @@ export function attachSessionHub(httpServer) {
 
     socket.emit('sync:state', serializeState(session.state));
     if (role === 'teacher') {
-      socket.emit('sync:responses', listResponses(session));
+      socket.emit(
+        'sync:responses',
+        listResponses(session).map((r) => withWallLikeMeta(session, r, null)),
+      );
       socket.emit('sync:scores', serializeScores(session));
       socket.emit('session:student_joined', { studentCount: session.students.size });
     }
     if (role === 'student' && student) {
+      socket.emit('sync:responses', listWallResponsesWithLikes(session, student.studentKey));
       socket.emit('sync:scores', getStudentScoreSnapshot(session, student.studentKey));
     }
 
@@ -81,7 +88,19 @@ export function attachSessionHub(httpServer) {
           socket.emit('submit:error', { error: result.error });
           return;
         }
-        io.to(room).emit('response:new', result.response);
+        io.to(room).emit(
+          'response:new',
+          withWallLikeMeta(session, result.response, null),
+        );
+      });
+      socket.on('student:wall_like', (payload) => {
+        const responseId = payload?.responseId;
+        const result = toggleWallResponseLike(session, student, responseId);
+        if (result.error) {
+          socket.emit('wall_like:error', { error: result.error, responseId });
+          return;
+        }
+        io.to(room).emit('wall_like:updated', result);
       });
       socket.on('student:score_delta', (payload) => {
         if (!student) return;

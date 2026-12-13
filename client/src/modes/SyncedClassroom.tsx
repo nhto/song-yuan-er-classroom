@@ -50,6 +50,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     patchState,
     submitResponse,
     submitScoreDelta,
+    submitWallLike,
     responses,
     studentCount,
     setStudentCount,
@@ -110,6 +111,13 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     [submitScoreDelta],
   );
 
+  const handleWallLike = useCallback(
+    (responseId: string) => {
+      submitWallLike(responseId);
+    },
+    [submitWallLike],
+  );
+
   const handleGiftRevoked = useCallback((displayIds: string[]) => {
     const unlock = (window as unknown as { classroomUnlockGiftAfterRevoke?: (ids: string[]) => void })
       .classroomUnlockGiftAfterRevoke;
@@ -134,6 +142,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     handleTeacherReleaseAsk,
     handleSubmitResponse,
     handleScoreDelta,
+    handleWallLike,
     handleGiftRevoked,
   });
   bridgeHandlersRef.current = {
@@ -143,6 +152,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     handleTeacherReleaseAsk,
     handleSubmitResponse,
     handleScoreDelta,
+    handleWallLike,
     handleGiftRevoked,
   };
 
@@ -162,6 +172,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
         role === 'teacher' ? (quizStage) => h.handleTeacherQuizStageChange(quizStage) : undefined,
       onSubmitResponse: role === 'student' ? (body) => h.handleSubmitResponse(body) : undefined,
       onScoreDelta: role === 'student' ? (delta) => h.handleScoreDelta(delta) : undefined,
+      onWallLike: role === 'student' ? (id) => h.handleWallLike(id) : undefined,
       onGiftRevoked: role === 'student' ? (ids) => h.handleGiftRevoked(ids) : undefined,
     });
     return () => teardownClassroomBridge();

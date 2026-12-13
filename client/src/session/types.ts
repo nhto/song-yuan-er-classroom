@@ -26,6 +26,15 @@ export type StudentResponse = {
   type: InteractionType;
   payload: Record<string, unknown>;
   createdAt: string;
+  likeCount?: number;
+  likedByMe?: boolean;
+};
+
+export type WallLikeUpdate = {
+  responseId: string;
+  likeCount: number;
+  likedByMe?: boolean;
+  actorDisplayId?: string;
 };
 
 export type SubmitPayload = {

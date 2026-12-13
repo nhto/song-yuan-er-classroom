@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import type { ClassroomRole, SessionState, StudentResponse, SubmitPayload } from './types';
+import type { ClassroomRole, SessionState, StudentResponse, SubmitPayload, WallLikeUpdate } from './types';
 
 type UseSessionSocketOptions = {
   role: ClassroomRole;
@@ -44,6 +44,21 @@ export function useSessionSocket({ role, token, onState, enabled = true }: UseSe
       const appendWall = (window as unknown as { classroomAppendResponseToWall?: (r: StudentResponse) => void })
         .classroomAppendResponseToWall;
       if (typeof appendWall === 'function') appendWall(item);
+    });
+    socket.on('wall_like:updated', (payload: WallLikeUpdate) => {
+      const apply = (window as unknown as { classroomApplyWallLikeUpdate?: (p: WallLikeUpdate) => void })
+        .classroomApplyWallLikeUpdate;
+      if (typeof apply === 'function') apply(payload);
+    });
+    socket.on('wall_like:error', (payload: { error?: string }) => {
+      const code = payload?.error;
+      const msg =
+        code === 'cannot_like_own'
+          ? '不能為自己的貼文點讚'
+          : code === 'not_found'
+            ? '找不到這則貼文'
+            : '點讚失敗，請稍後再試';
+      window.dispatchEvent(new CustomEvent('classroom:toast', { detail: msg }));
     });
     socket.on('session:student_joined', (payload: { studentCount?: number }) => {
       if (typeof payload?.studentCount === 'number') {
@@ -103,11 +118,20 @@ export function useSessionSocket({ role, token, onState, enabled = true }: UseSe
     [role],
   );
 
+  const submitWallLike = useCallback(
+    (responseId: string) => {
+      if (role !== 'student' || !responseId) return;
+      socketRef.current?.emit('student:wall_like', { responseId });
+    },
+    [role],
+  );
+
   return {
     connected,
     patchState,
     submitResponse,
     submitScoreDelta,
+    submitWallLike,
     responses,
     studentCount,
     setStudentCount,

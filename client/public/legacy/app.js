@@ -135,6 +135,8 @@ function goPanel(i, opts) {
   window.__classroomStatePanel = i;
   if (typeof syncTeacherNextStepButton === 'function') syncTeacherNextStepButton();
   if (typeof syncTeacherStartQuizButton === 'function') syncTeacherStartQuizButton();
+  if (typeof renderWall === 'function') renderWall();
+  if (typeof syncWallScopeCopy === 'function') syncWallScopeCopy();
   if (opts.fromSync) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 window.__classroomGoPanel = goPanel;
@@ -496,11 +498,35 @@ $all('[data-tab]').forEach(b => b.addEventListener('click', () => {
 })();
 
 /* ============ 共享牆 ============ */
+/** 關卡一（panel 0）只顯示想一想；關卡七贈言（panel 6）只顯示贈言卡；其餘關卡顯示全部 */
+function wallFilterTypeForPanel(panel) {
+  if (panel === 0) return 'ask';
+  if (panel === 6) return 'card';
+  return null;
+}
+function wallItemsForCurrentPanel() {
+  const filter = wallFilterTypeForPanel(state.panel);
+  if (!filter) return state.wall.slice();
+  return state.wall.filter(it => it.type === filter);
+}
+function syncWallScopeCopy() {
+  const el = $('#wallHint');
+  if (!el) return;
+  if (state.panel === 0) {
+    el.textContent = '本關只顯示「想一想」：同學的心情分享會貼在這裡。';
+  } else if (state.panel === 6) {
+    el.textContent = '本關只顯示「贈言卡」：同學提交的離別贈言會貼在這裡。';
+  } else {
+    el.textContent = '同學的提問與贈言卡都會貼在這裡，互相點讚、留言。';
+  }
+}
 function renderWall() {
   const box = $('#wallBox');
+  if (!box) return;
   box.innerHTML = '';
-  const items = state.wall;
-  $('#wallCount').textContent = '共 ' + items.length + ' 則';
+  const items = wallItemsForCurrentPanel();
+  const countEl = $('#wallCount');
+  if (countEl) countEl.textContent = '共 ' + items.length + ' 則';
   const wallEmpty = $('#wallEmpty');
   if (wallEmpty) wallEmpty.classList.toggle('hidden', items.length > 0);
   items.slice().reverse().forEach((it, idx) => {
@@ -510,13 +536,75 @@ function renderWall() {
     const head = it.type === 'ask'
       ? '<span class="chip px-2.5 py-0.5 text-[16px] chip-sel">想一想</span>'
       : '<span class="chip px-2.5 py-0.5 text-[16px] chip-sel">贈言卡</span>';
+  const likeRow = wallLikeRowHtml(it);
     d.innerHTML =
       '<div class="flex items-center justify-between gap-2">' + head +
       '<span class="text-[16px] text-[#8a7a62]">' + it.time + '</span></div>' +
-      '<div class="mt-2.5">' + it.html + '</div>';
+      '<div class="mt-2.5">' + it.html + '</div>' +
+      likeRow;
     box.appendChild(d);
   });
 }
+function canStudentLikeWallEntry(it) {
+  if (!it || !it.responseId) return false;
+  if (window.__CLASSROOM_ROLE__ !== 'student') return false;
+  if (!document.body.classList.contains('classroom-synced')) return false;
+  const me = window.__CLASSROOM_DISPLAY_ID__;
+  if (!me || !it.displayId || it.displayId === me) return false;
+  return true;
+}
+function wallLikeRowHtml(it) {
+  if (!it.responseId) return '';
+  const count = Number(it.likeCount) || 0;
+  const canLike = canStudentLikeWallEntry(it);
+  const onClass = it.likedByMe ? ' wall-like-on' : '';
+  const label = it.likedByMe ? '已讚' : '點讚';
+  if (!canLike && count === 0) return '';
+  const btn = canLike
+    ? '<button type="button" class="wall-like-btn' + onClass + '" data-wall-like="' + esc(it.responseId) + '" aria-pressed="' + (it.likedByMe ? 'true' : 'false') + '">' +
+        '<span class="wall-like-icon" aria-hidden="true">♥</span> ' + label +
+        (count > 0 ? ' <span class="wall-like-count">' + count + '</span>' : '') +
+      '</button>'
+    : '<span class="wall-like-readonly"><span class="wall-like-icon" aria-hidden="true">♥</span> ' + count + '</span>';
+  return '<div class="mt-3 flex items-center gap-2">' + btn + '</div>';
+}
+function addWallEntry(entry) {
+  state.wall.push({
+    type: entry.type,
+    html: entry.html,
+    time: entry.time,
+    responseId: entry.responseId || '',
+    displayId: entry.displayId || '',
+    likeCount: Number(entry.likeCount) || 0,
+    likedByMe: !!entry.likedByMe,
+  });
+  renderWall();
+}
+function wallHtmlBody(innerHtml, displayId) {
+  if (displayId) {
+    return '<span class="wall-student-id font-bold text-[#b3402f]">[' + esc(displayId) + ']</span> ' + innerHtml;
+  }
+  return innerHtml;
+}
+function classroomWallLike(responseId) {
+  const bridge = window.__classroomBridge;
+  if (!bridge || typeof bridge.onWallLike !== 'function') return;
+  bridge.onWallLike(responseId);
+}
+window.classroomApplyWallLikeUpdate = function (payload) {
+  if (!payload || !payload.responseId) return;
+  const me = window.__CLASSROOM_DISPLAY_ID__;
+  let touched = false;
+  for (const w of state.wall) {
+    if (w.responseId !== payload.responseId) continue;
+    w.likeCount = Number(payload.likeCount) || 0;
+    if (payload.actorDisplayId && me && payload.actorDisplayId === me && typeof payload.likedByMe === 'boolean') {
+      w.likedByMe = payload.likedByMe;
+    }
+    touched = true;
+  }
+  if (touched) renderWall();
+};
 function formatWallTime(createdAtIso) {
   const d = createdAtIso ? new Date(createdAtIso) : new Date();
   if (Number.isNaN(d.getTime())) {
@@ -526,18 +614,22 @@ function formatWallTime(createdAtIso) {
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
-function pushWallRemote(type, html, displayId, createdAtIso) {
-  if (displayId) {
-    html =
-      '<span class="wall-student-id font-bold text-[#b3402f]">[' + esc(displayId) + ']</span> ' + html;
-  }
-  state.wall.push({ type, html, time: formatWallTime(createdAtIso) });
-  renderWall();
+function pushWallRemote(type, html, displayId, createdAtIso, meta) {
+  meta = meta || {};
+  addWallEntry({
+    type,
+    html: wallHtmlBody(html, displayId),
+    time: formatWallTime(createdAtIso),
+    responseId: meta.responseId || '',
+    displayId: displayId || '',
+    likeCount: meta.likeCount || 0,
+    likedByMe: !!meta.likedByMe,
+  });
 }
 
 function pushWall(type, html) {
   const sid = window.__CLASSROOM_DISPLAY_ID__;
-  pushWallRemote(type, html, sid || '', null);
+  pushWallRemote(type, html, sid || '', null, {});
 }
 
 const wallSeenResponseIds = new Set();
@@ -561,7 +653,11 @@ function classroomAppendResponseToWall(item) {
     return;
   }
   wallSeenResponseIds.add(item.id);
-  pushWallRemote(wallType, html, item.displayId || '', item.createdAt);
+  pushWallRemote(wallType, html, item.displayId || '', item.createdAt, {
+    responseId: item.id,
+    likeCount: item.likeCount,
+    likedByMe: item.likedByMe,
+  });
   if (window.__CLASSROOM_ROLE__ === 'teacher' && item.type === 'ask') {
     const wall = document.getElementById('classroom-wall');
     if (wall) wall.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -582,6 +678,20 @@ $('#btnWallClear').addEventListener('click', () => {
   renderWall();
   toast('共享牆已清空');
 });
+const wallBoxEl = $('#wallBox');
+if (wallBoxEl && !window.__wallLikeBound) {
+  window.__wallLikeBound = true;
+  wallBoxEl.addEventListener('click', (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('[data-wall-like]') : null;
+    if (!btn) return;
+    ev.preventDefault();
+    const id = btn.getAttribute('data-wall-like');
+    if (!id) return;
+    const entry = state.wall.find(w => w.responseId === id);
+    if (!entry || !canStudentLikeWallEntry(entry)) return;
+    classroomWallLike(id);
+  });
+}
 
 /* ============================================================
    關卡一 · 數字人
@@ -828,6 +938,9 @@ const DM_SRC = [
 let dmSeq = false, dmIdx = -1;
 function dmVideoEl() { return document.getElementById('dmVideo'); }
 function dmSetIdle(txt) { const el = document.getElementById('dmIdle'); if (el) el.textContent = txt; }
+function classroomStudentReciteLocked() {
+  return window.__CLASSROOM_ROLE__ === 'student' && document.body.classList.contains('classroom-synced');
+}
 function dmStop(all) {
   const v = dmVideoEl();
   dmSeq = false;
@@ -842,6 +955,10 @@ function dmStop(all) {
   stopSpeak();
 }
 function dmPlay(i, seq) {
+  if (classroomStudentReciteLocked()) {
+    toast('全詩朗讀由老師示範，請看大屏幕跟隨課堂');
+    return;
+  }
   clearSpeaking();
   const line = document.querySelector('.poem-line[data-line="' + i + '"]');
   if (line) line.classList.add('is-speaking');
@@ -868,8 +985,23 @@ function dmPlay(i, seq) {
   });
 })();
 $all('.poem-line').forEach(p => p.addEventListener('click', () => { dmPlay(Number(p.dataset.line), false); }));
-$('#btnReadAll').addEventListener('click', () => { addScore(1, '全詩範讀 +1 ★'); dmPlay(0, true); });
-$('#btnStopRead').addEventListener('click', () => { dmStop(true); toast('已停止朗讀'); });
+if ($('#btnReadAll')) {
+  $('#btnReadAll').addEventListener('click', () => {
+    if (classroomStudentReciteLocked()) {
+      toast('全詩朗讀由老師示範，請看大屏幕跟隨課堂');
+      return;
+    }
+    addScore(1, '全詩範讀 +1 ★');
+    dmPlay(0, true);
+  });
+}
+if ($('#btnStopRead')) {
+  $('#btnStopRead').addEventListener('click', () => {
+    if (classroomStudentReciteLocked()) return;
+    dmStop(true);
+    toast('已停止朗讀');
+  });
+}
 
 /* ============================================================
    關卡三 · 看圖配詩
@@ -3103,8 +3235,11 @@ async function handleCardPostClick() {
     itemName,
     poemLines,
     artUrl,
+    htmlSnapshot,
   }, 6);
-  pushWall('card', htmlSnapshot);
+  if (window.__CLASSROOM_ROLE__ !== 'student' || !document.body.classList.contains('classroom-synced')) {
+    pushWall('card', htmlSnapshot);
+  }
   setGiftFormLocked(true);
   addScore(1, '已貼上共享牆 +1 ★');
   toast('你的贈言卡已提交（本堂課僅一次）');
@@ -3572,7 +3707,9 @@ function init() {
   bindGiftStepper();
   bindGiftWriters();
   resetTitleBg();
-  renderWall(); renderProgress();
+  renderWall();
+  syncWallScopeCopy();
+  renderProgress();
   avatarIdle();
 }
 window.__classroomInit = init;

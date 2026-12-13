@@ -1,7 +1,7 @@
 /** 關卡二 · 全詩朗讀 */
 export function Panel1() {
   return (
-    <section id="panel-1" className="panel hidden mt-0" data-student-interaction="explore">
+    <section id="panel-1" className="panel hidden mt-0" data-teacher-led-recite="true">
         <div className="panel-in">
           <div className="flex flex-wrap items-center gap-3 mb-5">
             <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">貳</span>
@@ -31,6 +31,9 @@ export function Panel1() {
                 <p className="text-[19px] tracking-widest text-[#8a7a62]">點擊詩句，聽 AI 數字人王維逐句有感情地朗讀（拼音依課本標註）</p>
                 <span className="chip px-3 py-1 chip-08 text-[#6d6152]">一句一讀 · 讀出感情</span>
               </div>
+              <p className="student-recite-screen-hint hidden mt-2 text-[17px] text-[#8a7a62] leading-relaxed">
+                同步課堂中，請看大屏幕：全詩朗讀由老師示範，你的畫面僅供跟讀觀看。
+              </p>
     
               <div className="mt-5">
                             <div className="pinyin py-title"><span className="py"><span className="p">sòng</span><span className="h">送</span></span><span className="py"><span className="p">yuán</span><span className="h">元</span></span><span className="py"><span className="p">èr</span><span className="h">二</span></span><span className="py"><span className="p">shǐ</span><span className="h">使</span></span><span className="py"><span className="p">ān</span><span className="h">安</span></span><span className="py"><span className="p">xī</span><span className="h">西</span></span></div>

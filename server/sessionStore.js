@@ -47,6 +47,8 @@ export function createSession(req, classLabel) {
     students: new Map(),
     responses: [],
     scores: new Map(),
+    /** @type {Map<string, Set<string>>} responseId → studentKeys who liked */
+    wallLikes: new Map(),
   };
   sessions.set(sessionId, session);
   teacherTokens.set(teacherToken, sessionId);
@@ -196,6 +198,67 @@ export function addStudentResponse(session, student, body) {
 
 export function listResponses(session) {
   return [...session.responses];
+}
+
+/** Responses that appear on the class sharing wall (想一想 + 贈言卡). */
+export function listWallResponses(session) {
+  return session.responses.filter((r) => r.type === 'ask' || r.type === 'gift_card');
+}
+
+function wallLikeSet(session, responseId) {
+  if (!session.wallLikes) session.wallLikes = new Map();
+  let set = session.wallLikes.get(responseId);
+  if (!set) {
+    set = new Set();
+    session.wallLikes.set(responseId, set);
+  }
+  return set;
+}
+
+export function wallLikeCount(session, responseId) {
+  return wallLikeSet(session, responseId).size;
+}
+
+/**
+ * @param {ReturnType<typeof listResponses>[number]} response
+ * @param {string | null | undefined} viewerStudentKey
+ */
+export function withWallLikeMeta(session, response, viewerStudentKey) {
+  const likes = wallLikeSet(session, response.id);
+  return {
+    ...response,
+    likeCount: likes.size,
+    likedByMe: viewerStudentKey ? likes.has(viewerStudentKey) : false,
+  };
+}
+
+export function listWallResponsesWithLikes(session, viewerStudentKey) {
+  return listWallResponses(session).map((r) => withWallLikeMeta(session, r, viewerStudentKey));
+}
+
+export function toggleWallResponseLike(session, student, responseId) {
+  const id = String(responseId || '').trim();
+  if (!id) return { error: 'invalid_response' };
+  const target = session.responses.find((r) => r.id === id);
+  if (!target) return { error: 'not_found' };
+  if (target.type !== 'ask' && target.type !== 'gift_card') return { error: 'not_likeable' };
+  if (target.studentKey === student.studentKey) return { error: 'cannot_like_own' };
+
+  const likes = wallLikeSet(session, id);
+  let likedByMe;
+  if (likes.has(student.studentKey)) {
+    likes.delete(student.studentKey);
+    likedByMe = false;
+  } else {
+    likes.add(student.studentKey);
+    likedByMe = true;
+  }
+  return {
+    responseId: id,
+    likeCount: likes.size,
+    likedByMe,
+    actorDisplayId: student.displayId,
+  };
 }
 
 export function addStudentScore(session, studentKey, delta) {

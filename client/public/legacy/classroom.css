@@ -759,6 +759,24 @@
     box-shadow:0 8px 20px -18px rgba(43,38,34,.7);
   }
   .wall-item.new-in{ animation:rise .5s cubic-bezier(.2,.8,.2,1) both; }
+  .wall-like-btn{
+    display:inline-flex; align-items:center; gap:.35rem;
+    padding:.35rem .85rem; border-radius:999px;
+    font-size:17px; font-weight:600;
+    border:1px solid rgba(179,64,47,.28);
+    background:rgba(255,253,248,.95);
+    color:#8a7a62;
+    cursor:pointer;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .wall-like-btn:hover{ border-color:rgba(179,64,47,.55); color:#b3402f; }
+  .wall-like-btn.wall-like-on{
+    background:rgba(179,64,47,.12);
+    border-color:rgba(179,64,47,.65);
+    color:#b3402f;
+  }
+  .wall-like-readonly{ font-size:17px; color:#8a7a62; }
+  .wall-like-icon{ font-size:18px; line-height:1; }
 
   /* 提示條 */
   .toast{

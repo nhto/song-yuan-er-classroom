@@ -7,6 +7,7 @@ export type ClassroomBridgeOptions = {
   onTeacherPanelChange?: (panel: number) => void;
   onSubmitResponse?: (body: SubmitPayload) => void;
   onScoreDelta?: (delta: number) => void;
+  onWallLike?: (responseId: string) => void;
   onGiftRevoked?: (displayIds: string[]) => void;
   interactionGates?: InteractionGates;
   askReleased?: boolean;
@@ -29,6 +30,7 @@ declare global {
       onQuizStageChange?: (quizStage: boolean) => void;
       onSubmitResponse?: (body: SubmitPayload) => void;
       onScoreDelta?: (delta: number) => void;
+      onWallLike?: (responseId: string) => void;
     };
     __classroomOnGiftRevoked?: (payload: { displayIds?: string[] }) => void;
     classroomApplyServerScore?: (total: number) => void;
@@ -50,6 +52,7 @@ export function installClassroomBridge(options: ClassroomBridgeOptions) {
     onQuizStageChange: options.role === 'teacher' ? options.onTeacherQuizStageChange : undefined,
     onSubmitResponse: options.role === 'student' ? options.onSubmitResponse : undefined,
     onScoreDelta: options.role === 'student' ? options.onScoreDelta : undefined,
+    onWallLike: options.role === 'student' ? options.onWallLike : undefined,
   };
   if (options.role === 'student' && options.onGiftRevoked) {
     window.__classroomOnGiftRevoked = (payload) => {
