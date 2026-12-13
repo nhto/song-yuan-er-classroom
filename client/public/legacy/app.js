@@ -239,7 +239,8 @@ function giftFormLocked() {
 function setGiftFormLocked(locked) {
   state.giftSubmitted = !!locked;
   ['cardTo', 'cardFrom', 'cardText', 'itemCustom', 'btnItemCustom', 'btnPolish', 'btnPoem', 'btnPoemAgain', 'btnCardMake', 'btnCardPost',
-    'btnGiftStepNext1', 'btnGiftStepBack2', 'btnGiftStepNext2', 'btnGiftStepBack3', 'btnGiftStepNext3', 'btnGiftStepBack4']
+    'btnGiftStepNext1', 'btnGiftStepBack2', 'btnGiftStepNext2', 'btnGiftStepBack3', 'btnGiftStepNext3', 'btnGiftStepBack4',
+    'btnGiftTeacherSkip1', 'btnGiftTeacherSkip2']
     .forEach(id => {
       const el = $('#' + id);
       if (el) el.disabled = !!locked;
@@ -2061,6 +2062,18 @@ function bindGiftStepper() {
     toast('第四步 · 生成預覽並提交');
   });
   if ($('#btnGiftStepBack4')) $('#btnGiftStepBack4').addEventListener('click', () => showGiftStep(3));
+  const teacherSkipStep = (toStep, tip) => {
+    if (window.__CLASSROOM_ROLE__ === 'student') return;
+    if (window.__CLASSROOM_ROLE__ !== 'teacher' && document.body.classList.contains('classroom-synced')) return;
+    showGiftStep(toStep);
+    toast(tip);
+  };
+  if ($('#btnGiftTeacherSkip1')) $('#btnGiftTeacherSkip1').addEventListener('click', () => {
+    teacherSkipStep(2, '已略過第一步 · 進入選信物');
+  });
+  if ($('#btnGiftTeacherSkip2')) $('#btnGiftTeacherSkip2').addEventListener('click', () => {
+    teacherSkipStep(3, '已略過第二步 · 進入七言絕句');
+  });
   showGiftStep(state.giftStep || 1);
 }
 

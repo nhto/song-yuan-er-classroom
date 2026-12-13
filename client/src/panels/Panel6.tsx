@@ -96,10 +96,15 @@ export function Panel6() {
               </div>
               <div id="polishBox" className="hidden mt-4 card-soft px-4 py-4 text-[21px] leading-relaxed" />
 
-              <div className="mt-5 flex flex-wrap gap-2.5">
+              <div className="mt-5 flex flex-col items-start gap-2.5">
                 <button id="btnGiftStepNext1" type="button" className="btn btn-primary px-5 py-2.5 text-[21px]" disabled>
                   寫好了，選信物 →
                 </button>
+                <div data-teacher-only="gift-step-skip">
+                  <button id="btnGiftTeacherSkip1" type="button" className="btn btn-ghost px-5 py-2.5 text-[19px]">
+                    下一步 →
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -150,13 +155,20 @@ export function Panel6() {
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-wrap gap-2.5">
-                <button id="btnGiftStepBack2" type="button" className="btn btn-ghost px-5 py-2.5 text-[21px]">
-                  ← 上一步
-                </button>
-                <button id="btnGiftStepNext2" type="button" className="btn btn-primary px-5 py-2.5 text-[21px]" disabled>
-                  信物選好了，寫絕句 →
-                </button>
+              <div className="mt-5 flex flex-col items-start gap-2.5">
+                <div className="flex flex-wrap gap-2.5">
+                  <button id="btnGiftStepBack2" type="button" className="btn btn-ghost px-5 py-2.5 text-[21px]">
+                    ← 上一步
+                  </button>
+                  <button id="btnGiftStepNext2" type="button" className="btn btn-primary px-5 py-2.5 text-[21px]" disabled>
+                    信物選好了，寫絕句 →
+                  </button>
+                </div>
+                <div data-teacher-only="gift-step-skip">
+                  <button id="btnGiftTeacherSkip2" type="button" className="btn btn-ghost px-5 py-2.5 text-[19px]">
+                    下一步 →
+                  </button>
+                </div>
               </div>
             </div>
 
