@@ -142,10 +142,6 @@ body.classroom-synced.teacher-session #btnNextStep {
   display: inline-flex !important;
 }
 
-body.classroom-synced.teacher-session #btnTeacherGiftSkip {
-  display: inline-flex !important;
-}
-
 body.classroom-synced.teacher-session #btnTeacherStartQuiz {
   display: inline-flex !important;
 }

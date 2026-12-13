@@ -862,21 +862,6 @@ async function avatarPlayAll() {
 }
 const btnNextStep = $('#btnNextStep');
 if (btnNextStep) btnNextStep.addEventListener('click', classroomGoNextStep);
-const btnTeacherGiftSkip = $('#btnTeacherGiftSkip');
-if (btnTeacherGiftSkip) btnTeacherGiftSkip.addEventListener('click', () => {
-  if (window.__CLASSROOM_ROLE__ === 'student') return;
-  const next = Math.min(7, state.panel + 1);
-  if (next === state.panel) {
-    toast('已經是最後一關');
-    return;
-  }
-  if (window.__CLASSROOM_ROLE__ === 'teacher') classroomGoNextStep();
-  else {
-    goPanel(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-  toast('已略過贈言創作，進入下一關');
-});
 
 const btnAvatarTalk = $('#btnAvatarTalk');
 if (btnAvatarTalk) btnAvatarTalk.addEventListener('click', avatarPlayAll);
