@@ -1532,10 +1532,6 @@ function renderTeachMap() {
   const box = $('#teachMap');
   if (!box) return;
   let html = '<div class="im-core"><b>離別之情</b><span>捨不得朋友走</span></div><div class="im-chain">';
-  html += '<div class="im-line im-def" style="--c:#22523f">' +
-    '<div class="im-fig im-fig-def" aria-hidden="true"><span>意</span></div>' +
-    '<p class="im-formula">意象<span class="im-sym">=</span>看得見的事物<span class="im-sym">+</span>看不見的情感</p>' +
-    '</div>';
   IMG_MAP.forEach((m, i) => {
     const open = state.teachOpen.has(m.k);
     html += '<div class="im-line' + (open ? ' open' : '') + '" style="--c:' + m.color + '" data-i="' + i + '" role="button" aria-expanded="' + open + '">' +

@@ -22,13 +22,21 @@ export function Panel5() {
           {/* 第一步：認識意象（柳與酒 · 關係圖） */}
           <div id="imgTeachStage">
             <div className="card p-5 md:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-[22px] font-bold">第一步 · 認識意象：柳與酒</p>
-                  <p className="text-[21px] text-[#6d6152] mt-1">先看看「柳」和「酒」，按一下它們，展開後面藏着的心意（<span id="teachTally">0 / 2</span>）。</p>
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <p className="text-[22px] font-bold">第一步 · 認識意象：柳與酒</p>
                 <span className="chip px-3 py-1 text-[18px]">按一下展開</span>
               </div>
+              <figure className="imagery-intro-fig">
+                <img
+                  src="/legacy/assets/imagery-intro.jpg"
+                  alt="甚麼是意象：看得見的景物加看不見的心情合起來成為意象，並以李白〈靜夜思〉為例說明"
+                  className="imagery-intro-img"
+                  loading="lazy"
+                />
+              </figure>
+              <p className="text-[21px] text-[#6d6152] mt-4">
+                先看看「柳」和「酒」，按一下它們，展開後面藏着的心意（<span id="teachTally">0 / 2</span>）。
+              </p>
               <div className="idea-map" id="teachMap"></div>
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <button id="btnGoGame" className="btn btn-primary px-5 py-2.5 text-[21px]" disabled>柳和酒都看完，進入第二步 · 景與情 →</button>
