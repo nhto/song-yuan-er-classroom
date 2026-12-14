@@ -1098,10 +1098,10 @@ if ($('#btnStopRead')) {
    關卡三 · 看圖配詩
 ============================================================ */
 const LINE_META = [
-  { text: '渭城朝雨裛輕塵', mean: '清晨的雨，潤濕了渭城的飛塵。' },
-  { text: '客舍青青柳色新', mean: '客舍旁青青柳色，格外清新。' },
-  { text: '勸君更盡一杯酒', mean: '勸你再喝完這最後一杯酒。' },
-  { text: '西出陽關無故人', mean: '向西出了陽關，就再沒有老朋友了。' }
+  { text: '渭城朝雨裛輕塵' },
+  { text: '客舍青青柳色新' },
+  { text: '勸君更盡一杯酒' },
+  { text: '西出陽關無故人' }
 ];
 const SCENES = [
   { id: 2, name: '舉杯勸酒', img: 'https://gips1.baidu.com/it/u=497563624,1938710013&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1280&h=720', vid: 'https://skillagent.bj.bcebos.com/sandbox_exports/20261209/4214345_287479803_video_1796812749851.mp4' },
@@ -1196,7 +1196,7 @@ function tallyMatch() {
   fb.classList.remove('hidden');
   renderComic();
 }
-/* 看圖配詩完成後 · 四格漫畫（2×2 田字格：四幅畫面依詩句順序 + 圖下對句） */
+/* 看圖配詩完成後 · 四格漫畫（2×2 田字格：四幅畫面依詩句順序，圖下僅詩句） */
 function renderComic() {
   const wrap = $('#comicWrap'), g = $('#comicGrid');
   if (!wrap || !g) return;
@@ -1210,7 +1210,6 @@ function renderComic() {
       '<div class="comic-pic">' + (s.img ? '<img src="' + s.img + '" alt="' + esc(l.text) + '">' : '') + '</div>' +
       '<div class="comic-cap">' +
         '<p class="comic-verse">' + l.text + '</p>' +
-        '<p class="comic-mean">' + l.mean + '</p>' +
       '</div>';
     g.appendChild(cell);
   });
