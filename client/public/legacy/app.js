@@ -1162,7 +1162,7 @@ function renderMatchLines() {
     d.innerHTML =
       '<span class="display text-[25px] tracking-[.06em]">' + l.text + '</span>' +
       '<span class="text-[18px] shrink-0 ' + (m === undefined ? 'text-[#8a7a62]' : ok ? 'text-[#3f7a63]' : 'text-[#b3402f]') + '">' +
-      (m === undefined ? '待配對' : (ok ? '✓ ' + SCENES[m].name : '再想想')) + '</span>';
+      (m === undefined ? '待配對' : (ok ? '✓' : '再想想')) + '</span>';
     d.addEventListener('click', () => {
       if (!classroomRequireGate('match')) return;
       if (state.pickedScene === null) { toast('請先點選上方一個畫面'); return; }
