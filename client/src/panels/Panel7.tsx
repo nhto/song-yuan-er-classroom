@@ -6,7 +6,6 @@ export function Panel7() {
           <div className="flex flex-wrap items-center gap-3 mb-5">
             <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">捌</span>
             <h2 className="display text-[29px] md:text-[36px] font-bold">全詩總結 · 一樹讀盡</h2>
-            <span className="chip px-3 py-1 text-[16px] text-[#6d6152]">3.5 分鐘</span>
           </div>
     
           <div className="card mm-card p-5 md:p-6" data-student-interaction="explore">

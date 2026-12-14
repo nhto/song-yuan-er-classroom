@@ -6,7 +6,6 @@ export function Panel4() {
           <div className="flex flex-wrap items-center gap-3 mb-5">
             <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">伍</span>
             <h2 className="display text-[29px] md:text-[36px] font-bold">看圖配詩 · 初識詩歌內容</h2>
-            <span className="chip px-3 py-1 text-[16px] text-[#6d6152]">4 分鐘</span>
           </div>
     
           <div>

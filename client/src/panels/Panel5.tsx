@@ -6,7 +6,6 @@ export function Panel5() {
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">陸</span>
             <h2 className="display text-[29px] md:text-[36px] font-bold">品析詩情 · 意象探秘</h2>
-            <span className="chip px-3 py-1 text-[16px] text-[#6d6152]">8 分鐘</span>
           </div>
     
           {/* 分步指示：認識意象 → 景與情 → 那一杯酒 → 詩情結構圖 */}

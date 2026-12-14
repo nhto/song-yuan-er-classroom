@@ -8,7 +8,6 @@ export function Panel0() {
           <h2 className="display text-[29px] md:text-[36px] font-bold">
             情境導入 · AI 數字人「王維」跨時空登場
           </h2>
-          <span className="chip px-3 py-1 text-[16px] text-[#6d6152]">2.5 分鐘</span>
         </div>
 
         <div className="grid lg:grid-cols-5 gap-6">

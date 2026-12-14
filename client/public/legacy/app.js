@@ -3207,8 +3207,14 @@ function buildCardHtml(compact) {
     '<div class="card-in">' +
     '<div class="flex flex-wrap gap-3.5 items-start">';
   if (item) {
-    h += '<div class="card-art shrink-0" style="flex:0 0 42%; aspect-ratio:1/1;">' +
-      '<img src="' + item.img + '" alt="' + esc(item.name) + ' 古風水彩插圖" loading="lazy" onerror="this.style.display=&quot;none&quot;">' +
+    h += '<div class="card-item-col shrink-0" style="flex:0 0 42%;">' +
+      '<p class="card-item-label">離別之物</p>' +
+      '<div class="card-art w-full" style="aspect-ratio:1/1;">' +
+      (item.img
+        ? '<img src="' + item.img + '" alt="' + esc(item.name) + ' 古風水彩插圖" loading="lazy" onerror="this.style.display=&quot;none&quot;">'
+        : '') +
+      '</div>' +
+      '<p class="card-item-name" style="color:' + deco.accent + '">' + esc(item.name) + '</p>' +
       '</div>';
   }
   h += '<div class="text-panel flex-1 min-w-[170px] text-center">' +
@@ -3222,10 +3228,11 @@ function buildCardHtml(compact) {
     '<p class="text-[17px] tracking-widest text-[#8a7a62]">你的話</p>' +
     '<p class="display ' + bodySize + ' leading-relaxed mt-1">' + esc(txt) + '</p>' +
     '<p class="text-[18px] text-[#6d6152] mt-3">——　' + esc(from) + '</p></div>';
-  if (!compact && item) {
-    h += '<div class="mt-3 flex flex-wrap items-center justify-center gap-2">' +
-      '<span class="chip px-2.5 py-0.5 text-[16px]">信物 · ' + esc(item.name) + '</span>' +
-      '</div>';
+  if (item) {
+    h += '<div class="flex flex-wrap items-center justify-center">' +
+      '<span class="card-item-badge" style="color:' + deco.accent + ';border-color:' + deco.accent + '33">' +
+        '離別之物 · ' + esc(item.name) +
+      '</span></div>';
   }
   h += '</div></div>';
   return h;

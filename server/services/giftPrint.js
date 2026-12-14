@@ -59,6 +59,10 @@ const GIFT_PRINT_CSS = `
   .gc-msg { font-family: "KaiTi", "STKaiti", "BiauKai", serif; font-size: 10px; line-height: 1.55; margin: 4px 0 0; }
   .gc-from { font-size: 8px; color: #6d6152; margin: 6px 0 0; }
   .gc-chip { display: inline-block; font-size: 7px; padding: 2px 6px; border-radius: 999px; border: 1px solid rgba(120,96,60,.25); margin-top: 4px; color: #6d6152; }
+  .card-item-col { display: flex; flex-direction: column; align-items: center; flex: 0 0 38%; }
+  .card-item-label { font-size: 7px; letter-spacing: 0.2em; color: #8a7a62; margin: 0 0 2px; }
+  .card-item-name { font-size: 9px; font-weight: 800; margin: 3px 0 0; text-align: center; color: #8a6a3a; }
+  .card-item-badge { display: inline-block; margin-top: 5px; padding: 2px 7px; border-radius: 999px; font-size: 7px; font-weight: 700; border: 1px solid rgba(120,96,60,.28); color: #8a6a3a; }
   .mt-sm { margin-top: 6px; }
   @media print {
     body.print-root { background: #fff; }
@@ -79,9 +83,13 @@ export function buildGiftCardCellHtml(c) {
   const id = escapeHtml(c.displayId || c.studentId || '');
 
   let artBlock = '';
-  if (art) {
+  if (art || item) {
     artBlock =
-      `<div class="card-art"><img src="${art}" alt="" crossorigin="anonymous" /></div>`;
+      `<div class="card-item-col">` +
+      `<p class="card-item-label">離別之物</p>` +
+      (art ? `<div class="card-art"><img src="${art}" alt="${item}" crossorigin="anonymous" /></div>` : `<div class="card-art"></div>`) +
+      (item ? `<p class="card-item-name">${item}</p>` : '') +
+      `</div>`;
   }
 
   const poemHtml = poem.length
@@ -102,7 +110,7 @@ export function buildGiftCardCellHtml(c) {
     `<p class="gc-label">你的話</p>` +
     `<p class="gc-msg">${txt}</p>` +
     `<p class="gc-from">——　${from}</p>` +
-    (item ? `<span class="gc-chip">信物 · ${item}</span>` : '') +
+    (item ? `<span class="card-item-badge">離別之物 · ${item}</span>` : '') +
     `</div></div></div>`
   );
 }
