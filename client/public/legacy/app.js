@@ -3360,6 +3360,13 @@ function buildCardHtml(compact) {
   h += '</div></div>';
   return h;
 }
+function normalizeGiftHtmlSnapshot(html) {
+  const origin = window.location.origin || '';
+  if (!origin) return html;
+  return String(html || '').replace(/\ssrc="(\/[^"]+)"/g, function (m, path) {
+    return ' src="' + origin + path + '"';
+  });
+}
 async function ensureCardReady() {
   if (giftFormLocked()) { toast('你已提交過贈言卡，本堂課不可再改'); return false; }
   const raw = (state.cardOriginal || $('#cardText').value || '').trim();
@@ -3386,7 +3393,7 @@ async function handleCardPostClick() {
   const itemName = item && item.name ? item.name : (state.itemCustomName || '');
   const artUrl = state.artUrl || (item && item.img) || state.customArt || '';
   const poemLines = state.poem ? state.poem.slice() : [];
-  const htmlSnapshot = buildCardHtml(true);
+  const htmlSnapshot = normalizeGiftHtmlSnapshot(buildCardHtml(false));
 
   const auth = classroomSessionAuth();
   if (auth && auth.role === 'student') {

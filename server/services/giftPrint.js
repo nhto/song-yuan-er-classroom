@@ -1,5 +1,7 @@
+import { resolveGiftCardFaceHtml } from './giftCardPreviewHtml.js';
+
 /**
- * Printable HTML for 3-up A4 gift cards — matches 班級共享牆 card markup (htmlSnapshot).
+ * Printable HTML for 3-up A4 gift cards — matches 贈言卡預覽 (htmlSnapshot).
  * @param {string} sessionId
  * @param {Array<{ displayId: string, htmlSnapshot?: string | null, message?: string, toName?: string, fromName?: string, poemLines?: string[], artUrl?: string, itemName?: string }>} cards
  */
@@ -148,6 +150,10 @@ const GIFT_CARD_VISUAL_CSS = `
   .text-\\[19px\\] { font-size: 19px; }
   .text-\\[21px\\] { font-size: 21px; }
   .text-\\[22px\\] { font-size: 22px; }
+  .text-\\[23px\\] { font-size: 23px; }
+  .text-\\[24px\\] { font-size: 24px; }
+  .text-\\[26px\\] { font-size: 26px; }
+  .p-5 { padding: 20px; }
   .text-\\[\\#8a7a62\\] { color: #8a7a62; }
   .text-\\[\\#6d6152\\] { color: #6d6152; }
   .text-\\[\\#b3402f\\] { color: #b3402f; }
@@ -217,14 +223,12 @@ const GIFT_PRINT_CSS = `
     color: var(--brand);
     margin: 0 0 8px;
   }
-  .print-wall-body {
-    flex: 1;
-    min-height: 0;
-    transform: scale(0.9);
-    transform-origin: top center;
-    width: 111%;
-    margin-left: -5.5%;
+  .gift-export-card {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
   }
+  .cell .gift-export-card { max-width: 100%; }
 
   ${GIFT_CARD_VISUAL_CSS}
 
@@ -239,12 +243,11 @@ const GIFT_PRINT_CSS = `
  */
 export function buildGiftCardCellHtml(c) {
   const id = escapeHtml(c.displayId || c.studentId || '');
-  const face = buildGiftCardFaceHtml(c);
+  const safeName = escapeHtml(sanitizeFileStem(c.displayId || c.studentId || c.id || 'card'));
+  const face = resolveGiftCardFaceHtml(c);
   return (
-    `<div class="print-wall-card">` +
-    `<p class="print-wall-chip">贈言卡</p>` +
-    `<p class="print-wall-id">[${id}]</p>` +
-    `<div class="print-wall-body">${face}</div>` +
+    `<div class="gift-export-card" data-file-stem="${safeName}" data-display-id="${id}">` +
+    face +
     `</div>`
   );
 }
@@ -258,33 +261,15 @@ const GIFT_WALL_JPEG_CSS = `
   }
   body.wall-jpeg-root {
     margin: 0;
-    padding: 20px;
+    padding: 24px;
     font-family: var(--kai);
     color: var(--ink);
     background: #f7f0e3;
   }
-  .wall-item{
-    background:rgba(255,253,248,.94);
-    border:1px solid rgba(120,96,60,.2);
-    border-radius:12px;
-    box-shadow:0 8px 20px -18px rgba(43,38,34,.7);
-  }
-  .wall-export-item{
+  .gift-export-card{
     width: min(100%, 520px);
-    margin: 0 auto 28px;
+    margin: 0 auto 32px;
   }
-  .wall-export-head{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:8px;
-  }
-  .chip{
-    display:inline-flex; align-items:center; gap:6px;
-    border-radius:999px; border:1px solid rgba(120,96,60,.24);
-    background:rgba(255,253,248,.85);
-  }
-  .chip-sel{ background:rgba(179,64,47,.12); border-color:rgba(179,64,47,.6); color:var(--brand); }
   ${GIFT_CARD_VISUAL_CSS}
 `;
 
@@ -313,80 +298,9 @@ ${items}
 /**
  * @param {object} c
  */
+/** @deprecated alias — JPEG export uses preview cards */
 export function buildGiftWallExportItemHtml(c) {
-  const id = escapeHtml(c.displayId || c.studentId || '');
-  const safeName = escapeHtml(sanitizeFileStem(c.displayId || c.studentId || c.id || 'card'));
-  const time = escapeHtml(formatWallTime(c.submittedAt));
-  const body = buildGiftCardFaceHtml(c);
-  return (
-    `<div class="wall-item wall-export-item p-4" data-file-stem="${safeName}">` +
-    `<div class="wall-export-head">` +
-    `<span class="chip px-2.5 py-0.5 text-[16px] chip-sel">贈言卡</span>` +
-    `<span class="text-[16px] text-[#8a7a62]">${time}</span>` +
-    `</div>` +
-    `<div class="mt-2.5">` +
-    `<span class="wall-student-id font-bold text-[#b3402f]">[${id}]</span> ` +
-    body +
-    `</div></div>`
-  );
-}
-
-function buildGiftCardFaceHtml(c) {
-  const snapshot = c.htmlSnapshot && String(c.htmlSnapshot).trim();
-  if (snapshot) return snapshot;
-
-  const to = escapeHtml(c.toName || '珍重的朋友');
-  const from = escapeHtml(c.fromName || '一位同學');
-  const txt = escapeHtml(c.message || '');
-  const item = escapeHtml(c.itemName || '');
-  const art = c.artUrl ? escapeHtml(String(c.artUrl)) : '';
-  const poem = Array.isArray(c.poemLines) ? c.poemLines.filter(Boolean) : [];
-
-  let artBlock = '';
-  if (art || item) {
-    artBlock =
-      `<div class="card-item-col" style="flex:0 0 42%;">` +
-      `<p class="card-item-label">離別之物</p>` +
-      (art
-        ? `<div class="card-art w-full" style="aspect-ratio:1/1;"><img src="${art}" alt="${item}" crossorigin="anonymous" /></div>`
-        : `<div class="card-art w-full" style="aspect-ratio:1/1;"></div>`) +
-      (item ? `<p class="card-item-name">${item}</p>` : '') +
-      `</div>`;
-  }
-
-  const poemHtml = poem.length
-    ? `<div class="mt-2.5">${poem.map((l) => `<p class="display text-[19px] leading-[1.9] tracking-[.1em]">${escapeHtml(l)}</p>`).join('')}</div>`
-    : '';
-
-  return (
-    `<div class="card-face rounded-2xl border p-3.5" style="border-color:rgba(120,96,60,.28);background:linear-gradient(160deg,#f8f2e6,#ecdfc9);">` +
-    (art ? `<div class="card-bg"><img src="${art}" alt="" crossorigin="anonymous" /></div>` : `<div class="card-bg"></div>`) +
-    `<div class="card-in">` +
-    `<div class="flex flex-wrap gap-3.5 items-start">` +
-    artBlock +
-    `<div class="text-panel flex-1 text-center">` +
-    `<p class="text-[16px] tracking-[.3em] text-[#8a7a62]">贈</p>` +
-    `<p class="display text-[22px] font-bold mt-0.5" style="color:#8a6a3a;">致　${to}</p>` +
-    poemHtml +
-    `</div></div>` +
-    `<div class="text-panel mt-3.5 text-center">` +
-    `<p class="text-[17px] tracking-widest text-[#8a7a62]">你的話</p>` +
-    `<p class="display text-[21px] leading-relaxed mt-1">${txt}</p>` +
-    `<p class="text-[18px] text-[#6d6152] mt-3">——　${from}</p>` +
-    (item
-      ? `<div class="flex flex-wrap items-center justify-center"><span class="card-item-badge" style="color:#8a6a3a;">離別之物 · ${item}</span></div>`
-      : '') +
-    `</div></div></div>`
-  );
-}
-
-function formatWallTime(createdAtIso) {
-  const d = createdAtIso ? new Date(createdAtIso) : new Date();
-  if (Number.isNaN(d.getTime())) {
-    const now = new Date();
-    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  }
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return buildGiftCardCellHtml(c);
 }
 
 function sanitizeFileStem(s) {

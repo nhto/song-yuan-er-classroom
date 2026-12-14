@@ -206,7 +206,7 @@ export async function downloadGiftCardsJpegZip(ids?: string[]) {
     const html2canvas = html2canvasMod.default;
     const JSZip = jszipMod.default;
     const zip = new JSZip();
-    const items = Array.from(doc.querySelectorAll<HTMLElement>('.wall-export-item'));
+    const items = Array.from(doc.querySelectorAll<HTMLElement>('.gift-export-card'));
     if (!items.length) throw new Error('export_no_cards');
 
     const usedNames = new Set<string>();
@@ -228,7 +228,7 @@ export async function downloadGiftCardsJpegZip(ids?: string[]) {
         useCORS: true,
         allowTaint: true,
         logging: false,
-        backgroundColor: '#fffdf8',
+        backgroundColor: '#f7f0e3',
       });
       const blob = await canvasToJpegBlob(canvas);
       zip.file(name, blob);

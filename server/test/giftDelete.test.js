@@ -60,7 +60,7 @@ describe('gift card delete and print (P3)', () => {
     assert.equal((html.match(/class="page"/g) || []).length, 2);
     assert.match(html, /grid-template-rows: repeat\(3, 1fr\)/);
     const cell = buildGiftCardCellHtml(cards[0]);
-    assert.match(cell, /print-wall-body/);
+    assert.match(cell, /gift-export-card/);
     const fallback = buildGiftCardCellHtml({
       displayId: '1E-40',
       message: '珍重',
@@ -82,9 +82,8 @@ describe('gift card delete and print (P3)', () => {
       },
     ];
     const html = buildGiftCardsWallJpegHtml('s3', cards);
-    assert.match(html, /wall-export-item/);
-    assert.match(html, /\d{2}:\d{2}/);
-    assert.match(html, /贈言卡/);
+    assert.match(html, /gift-export-card/);
+    assert.match(html, /card-face/);
     const item = buildGiftWallExportItemHtml(cards[0]);
     assert.match(item, /data-file-stem="1E-40"/);
     assert.match(item, /snap/);

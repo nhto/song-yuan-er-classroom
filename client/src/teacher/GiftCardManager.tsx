@@ -129,7 +129,7 @@ export function GiftCardManager({ enabled = true }: GiftCardManagerProps) {
           disabled={loading || cards.length === 0}
           onClick={() => void handleJpegZip()}
         >
-          下載 JPEG ZIP（共享牆格式）
+          下載 JPEG ZIP（預覽格式）
         </button>
         <button type="button" className="gift-mgr-btn" onClick={() => void handleReport()}>
           課後報表 JSON
