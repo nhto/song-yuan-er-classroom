@@ -131,7 +131,7 @@ export async function downloadGiftCardsPrint(ids?: string[]) {
   const { sessionId, html } = await fetchPrintHtml('pdf', ids);
   const iframe = document.createElement('iframe');
   iframe.setAttribute('title', '贈言卡列印');
-  iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;';
+  iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:1123px;height:794px;border:0;';
   document.body.appendChild(iframe);
 
   const doc = iframe.contentDocument;
@@ -157,9 +157,9 @@ export async function downloadGiftCardsPrint(ids?: string[]) {
     const pages = Array.from(doc.querySelectorAll<HTMLElement>('.page'));
     if (!pages.length) throw new Error('print_no_pages');
 
-    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-    const pageW = 210;
-    const pageH = 297;
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+    const pageW = 297;
+    const pageH = 210;
 
     for (let i = 0; i < pages.length; i++) {
       if (i > 0) pdf.addPage();
@@ -206,7 +206,7 @@ export async function downloadGiftCardsJpegZip(ids?: string[]) {
     const html2canvas = html2canvasMod.default;
     const JSZip = jszipMod.default;
     const zip = new JSZip();
-    const items = Array.from(doc.querySelectorAll<HTMLElement>('.gift-export-card'));
+    const items = Array.from(doc.querySelectorAll<HTMLElement>('.gift-wall-export'));
     if (!items.length) throw new Error('export_no_cards');
 
     const usedNames = new Set<string>();

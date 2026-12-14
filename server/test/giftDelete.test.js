@@ -53,14 +53,15 @@ describe('gift card delete and print (P3)', () => {
     }
     const cards = resolveLocalGiftCardsForPrint('s2');
     const html = buildGiftCardsPrintHtml('s2', cards);
-    assert.match(html, /print-wall-chip/);
+    assert.match(html, /chip-sel/);
+    assert.match(html, /A4 landscape/);
     assert.match(html, /card 1/);
     assert.match(html, /grid/);
     assert.equal(CARDS_PER_PRINT_PAGE, 3);
     assert.equal((html.match(/class="page"/g) || []).length, 2);
-    assert.match(html, /grid-template-rows: repeat\(3, 1fr\)/);
+    assert.match(html, /grid-template-columns: repeat\(3, 1fr\)/);
     const cell = buildGiftCardCellHtml(cards[0]);
-    assert.match(cell, /gift-export-card/);
+    assert.match(cell, /gift-wall-export/);
     const fallback = buildGiftCardCellHtml({
       displayId: '1E-40',
       message: '珍重',
@@ -82,7 +83,7 @@ describe('gift card delete and print (P3)', () => {
       },
     ];
     const html = buildGiftCardsWallJpegHtml('s3', cards);
-    assert.match(html, /gift-export-card/);
+    assert.match(html, /gift-wall-export/);
     assert.match(html, /card-face/);
     const item = buildGiftWallExportItemHtml(cards[0]);
     assert.match(item, /data-file-stem="1E-40"/);

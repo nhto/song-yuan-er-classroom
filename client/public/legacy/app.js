@@ -3180,7 +3180,7 @@ async function makePoem() {
   state.poem = lines.slice();
   state.poemAI = lines.slice();
   renderPoem();
-  if (state.cardMade) $('#cardPreview').innerHTML = buildCardHtml(false);
+  if (state.cardMade) refreshGiftCardPreview();
   return { lines, fromAi };
 }
 function updatePoemCount(box, i, v) {
@@ -3220,20 +3220,20 @@ function renderPoem() {
       const i = Number(inp.dataset.i);
       state.poem[i] = inp.value;
       updatePoemCount(box, i, inp.value);
-      if (state.cardMade) $('#cardPreview').innerHTML = buildCardHtml(false);
+      if (state.cardMade) refreshGiftCardPreview();
     });
   });
   $('#btnPoemApply').addEventListener('click', () => {
     const base = state.poemAI || state.poem;
     state.poem = state.poem.map((l, i) => (String(l || '').trim() || base[i]));
     renderPoem();
-    if (state.cardMade) $('#cardPreview').innerHTML = buildCardHtml(false);
+    if (state.cardMade) refreshGiftCardPreview();
     addScore(1, '自己的詩句已套用 +1 ★');
   });
   $('#btnPoemReset').addEventListener('click', () => {
     state.poem = (state.poemAI || state.poem).slice();
     renderPoem();
-    if (state.cardMade) $('#cardPreview').innerHTML = buildCardHtml(false);
+    if (state.cardMade) refreshGiftCardPreview();
     toast('已還原 AI 原句');
   });
   state.poem.forEach((l, i) => updatePoemCount(box, i, l));
@@ -3367,6 +3367,29 @@ function normalizeGiftHtmlSnapshot(html) {
     return ' src="' + origin + path + '"';
   });
 }
+/** 與班級共享牆同一套：牆卡片 + 緊湊贈言卡內容 */
+function buildWallPreviewBlock(cardHtml) {
+  const sid = window.__CLASSROOM_DISPLAY_ID__;
+  const idHtml = sid
+    ? '<span class="wall-student-id font-bold text-[#b3402f]">[' + esc(sid) + ']</span> '
+    : '';
+  return (
+    '<div class="wall-item p-4">' +
+    '<div class="flex items-center justify-between gap-2">' +
+    '<span class="chip px-2.5 py-0.5 text-[16px] chip-sel">贈言卡</span>' +
+    '<span class="text-[16px] text-[#8a7a62]">' + formatWallTime() + '</span>' +
+    '</div>' +
+    '<div class="mt-2.5">' + idHtml + cardHtml + '</div>' +
+    '</div>'
+  );
+}
+function refreshGiftCardPreview() {
+  const box = $('#cardPreview');
+  if (!box) return;
+  box.innerHTML = buildWallPreviewBlock(buildCardHtml(true));
+  const tip = $('#cardPreviewTip');
+  if (tip) tip.style.display = 'none';
+}
 async function ensureCardReady() {
   if (giftFormLocked()) { toast('你已提交過贈言卡，本堂課不可再改'); return false; }
   const raw = (state.cardOriginal || $('#cardText').value || '').trim();
@@ -3377,9 +3400,8 @@ async function ensureCardReady() {
 }
 async function handleCardMakeClick() {
   if (!(await ensureCardReady())) return;
-  $('#cardPreview').innerHTML = buildCardHtml(false);
+  refreshGiftCardPreview();
   state.cardMade = true;
-  const tip = $('#cardPreviewTip'); if (tip) tip.style.display = 'none';
   addScore(2, '贈言卡完成 +2 ★');
 }
 async function handleCardPostClick() {
@@ -3393,7 +3415,7 @@ async function handleCardPostClick() {
   const itemName = item && item.name ? item.name : (state.itemCustomName || '');
   const artUrl = state.artUrl || (item && item.img) || state.customArt || '';
   const poemLines = state.poem ? state.poem.slice() : [];
-  const htmlSnapshot = normalizeGiftHtmlSnapshot(buildCardHtml(false));
+  const htmlSnapshot = normalizeGiftHtmlSnapshot(buildCardHtml(true));
 
   const auth = classroomSessionAuth();
   if (auth && auth.role === 'student') {

@@ -121,7 +121,7 @@ export function GiftCardManager({ enabled = true }: GiftCardManagerProps) {
           刪除選取
         </button>
         <button type="button" className="gift-mgr-btn gift-mgr-btn--primary" onClick={() => void handlePrint()}>
-          下載 PDF（3 張／頁）
+          下載 PDF（橫向 A4 · 3 張／頁）
         </button>
         <button
           type="button"
@@ -129,7 +129,7 @@ export function GiftCardManager({ enabled = true }: GiftCardManagerProps) {
           disabled={loading || cards.length === 0}
           onClick={() => void handleJpegZip()}
         >
-          下載 JPEG ZIP（預覽格式）
+          下載 JPEG ZIP（共享牆格式）
         </button>
         <button type="button" className="gift-mgr-btn" onClick={() => void handleReport()}>
           課後報表 JSON

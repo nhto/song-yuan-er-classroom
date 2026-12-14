@@ -1,5 +1,5 @@
 /**
- * Server-side 贈言卡 HTML matching client buildCardHtml(false) preview.
+ * Server-side 贈言卡 HTML matching client buildCardHtml(true) — same as 班級共享牆 card body.
  */
 
 const ITEM_DECO = {
@@ -54,7 +54,7 @@ function cardDecoFromRecord(c) {
 }
 
 /**
- * Same structure as legacy buildCardHtml(false) — 贈言卡預覽.
+ * Same structure as legacy buildCardHtml(true) — compact card on 班級共享牆.
  * @param {object} c
  */
 export function buildGiftCardPreviewHtml(c) {
@@ -85,25 +85,25 @@ export function buildGiftCardPreviewHtml(c) {
     ? `<div class="mt-2.5">${poem
         .map(
           (l) =>
-            `<p class="display text-[23px] leading-[1.9] tracking-[.1em]">${escapeHtml(l)}</p>`,
+            `<p class="display text-[19px] leading-[1.9] tracking-[.1em]">${escapeHtml(l)}</p>`,
         )
         .join('')}</div>`
     : '';
 
   return (
-    `<div class="card-face rounded-2xl border border-[rgba(120,96,60,.28)] p-5" style="background:${deco.tint};">` +
+    `<div class="card-face rounded-2xl border border-[rgba(120,96,60,.28)] p-3.5" style="background:${deco.tint};">` +
     (art ? `<div class="card-bg" aria-hidden="true"><img src="${art}" alt="" crossorigin="anonymous" /></div>` : '<div class="card-bg" aria-hidden="true"></div>') +
     `<div class="card-in">` +
     `<div class="flex flex-wrap gap-3.5 items-start">` +
     artBlock +
     `<div class="text-panel flex-1 min-w-[170px] text-center">` +
     `<p class="text-[16px] tracking-[.3em] text-[#8a7a62]">贈</p>` +
-    `<p class="display text-[26px] font-bold mt-0.5" style="color:${accent}">致　${to}</p>` +
+    `<p class="display text-[22px] font-bold mt-0.5" style="color:${accent}">致　${to}</p>` +
     poemHtml +
     `</div></div>` +
     `<div class="text-panel mt-3.5 text-center">` +
     `<p class="text-[17px] tracking-widest text-[#8a7a62]">你的話</p>` +
-    `<p class="display text-[24px] leading-relaxed mt-1">${txt}</p>` +
+    `<p class="display text-[21px] leading-relaxed mt-1">${txt}</p>` +
     `<p class="text-[18px] text-[#6d6152] mt-3">——　${from}</p>` +
     (item
       ? `<div class="flex flex-wrap items-center justify-center">` +
@@ -114,13 +114,13 @@ export function buildGiftCardPreviewHtml(c) {
   );
 }
 
-/** Prefer stored preview snapshot; rebuild from fields if missing or legacy compact. */
+/** Prefer stored wall snapshot; rebuild compact from fields when missing or oversized preview. */
 export function resolveGiftCardFaceHtml(c) {
   const snapshot = c.htmlSnapshot && String(c.htmlSnapshot).trim();
   if (snapshot) {
     const isCardFace = /class="card-face/.test(snapshot);
-    const isPreviewPadding = /\bp-5\b/.test(snapshot);
-    if (isCardFace && !isPreviewPadding && (c.message || c.toName || c.itemName)) {
+    const isWallCompact = /\bp-3\.5\b/.test(snapshot);
+    if (isCardFace && !isWallCompact && (c.message || c.toName || c.itemName)) {
       return buildGiftCardPreviewHtml(c);
     }
     return snapshot;

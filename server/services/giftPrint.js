@@ -1,7 +1,7 @@
 import { resolveGiftCardFaceHtml } from './giftCardPreviewHtml.js';
 
 /**
- * Printable HTML for 3-up A4 gift cards — matches 贈言卡預覽 (htmlSnapshot).
+ * Printable HTML for 3-up A4 landscape — 班級共享牆 tile per card.
  * @param {string} sessionId
  * @param {Array<{ displayId: string, htmlSnapshot?: string | null, message?: string, toName?: string, fromName?: string, poemLines?: string[], artUrl?: string, itemName?: string }>} cards
  */
@@ -132,6 +132,7 @@ const GIFT_CARD_VISUAL_CSS = `
   .items-center { align-items: center; }
   .justify-center { justify-content: center; }
   .justify-between { justify-content: space-between; }
+  .gap-2 { gap: 8px; }
   .gap-3\\.5 { gap: 14px; }
   .w-full { width: 100%; }
   .text-center { text-align: center; }
@@ -166,8 +167,23 @@ const GIFT_CARD_VISUAL_CSS = `
   .border-\\[rgba\\(120\\,96\\,60\\,\\.28\\)\\] { border-color: rgba(120, 96, 60, .28); }
 `;
 
+const GIFT_WALL_CHROME_CSS = `
+  .wall-item{
+    background:rgba(255,253,248,.94);
+    border:1px solid rgba(120,96,60,.2);
+    border-radius:12px;
+    box-shadow:0 8px 20px -18px rgba(43,38,34,.7);
+  }
+  .chip{
+    display:inline-flex; align-items:center; gap:6px;
+    border-radius:999px; border:1px solid rgba(120,96,60,.24);
+    background:rgba(255,253,248,.85);
+  }
+  .chip-sel{ background:rgba(179,64,47,.12); border-color:rgba(179,64,47,.6); color:var(--brand); }
+`;
+
 const GIFT_PRINT_CSS = `
-  @page { size: A4 portrait; margin: 8mm; }
+  @page { size: A4 landscape; margin: 8mm; }
   * { box-sizing: border-box; }
   :root {
     --kai: "Free HK Kai 4700", "Kaiti TC", "KaiTi", "STKaiti", "BiauKai", serif;
@@ -181,10 +197,10 @@ const GIFT_PRINT_CSS = `
     color: var(--ink);
   }
   .page {
-    width: 794px;
-    height: 1123px;
+    width: 1123px;
+    height: 794px;
     margin: 0 auto 8px;
-    padding: 24px 28px;
+    padding: 16px 20px;
     background: #f7f0e3;
     page-break-after: always;
     overflow: hidden;
@@ -192,49 +208,27 @@ const GIFT_PRINT_CSS = `
   .page:last-child { page-break-after: auto; }
   .grid {
     display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(3, 1fr);
-    gap: 14px;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 1fr;
+    gap: 12px;
     height: 100%;
+    align-items: start;
   }
   .cell {
     min-height: 0;
+    min-width: 0;
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
   }
   .cell--empty { opacity: 0; pointer-events: none; }
+  .cell .gift-wall-export { height: 100%; }
+  .gift-wall-export { width: 100%; }
 
-  .print-wall-chip {
-    display: inline-block;
-    font-size: 14px;
-    font-weight: 700;
-    padding: 4px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(179, 64, 47, .35);
-    background: rgba(179, 64, 47, .08);
-    color: var(--brand);
-    margin: 0 0 6px;
-  }
-  .print-wall-id {
-    font-size: 15px;
-    font-weight: 800;
-    color: var(--brand);
-    margin: 0 0 8px;
-  }
-  .gift-export-card {
-    width: 100%;
-    max-width: 520px;
-    margin: 0 auto;
-  }
-  .cell .gift-export-card { max-width: 100%; }
-
+  ${GIFT_WALL_CHROME_CSS}
   ${GIFT_CARD_VISUAL_CSS}
 
   @media print {
     body.print-root { background: #fff; }
-    .page { margin: 0; box-shadow: none; width: auto; height: auto; min-height: 281mm; }
+    .page { margin: 0; box-shadow: none; width: auto; height: auto; min-height: 190mm; }
   }
 `;
 
@@ -242,14 +236,34 @@ const GIFT_PRINT_CSS = `
  * @param {object} c
  */
 export function buildGiftCardCellHtml(c) {
+  return buildGiftWallExportItemHtml(c);
+}
+
+export function buildGiftWallExportItemHtml(c) {
   const id = escapeHtml(c.displayId || c.studentId || '');
   const safeName = escapeHtml(sanitizeFileStem(c.displayId || c.studentId || c.id || 'card'));
+  const time = escapeHtml(formatWallTime(c.submittedAt));
   const face = resolveGiftCardFaceHtml(c);
   return (
-    `<div class="gift-export-card" data-file-stem="${safeName}" data-display-id="${id}">` +
+    `<div class="wall-item gift-wall-export p-4" data-file-stem="${safeName}" data-display-id="${id}">` +
+    `<div class="flex items-center justify-between gap-2">` +
+    `<span class="chip px-2.5 py-0.5 text-[16px] chip-sel">贈言卡</span>` +
+    `<span class="text-[16px] text-[#8a7a62]">${time}</span>` +
+    `</div>` +
+    `<div class="mt-2.5">` +
+    `<span class="wall-student-id font-bold text-[#b3402f]">[${id}]</span> ` +
     face +
-    `</div>`
+    `</div></div>`
   );
+}
+
+function formatWallTime(createdAtIso) {
+  const d = createdAtIso ? new Date(createdAtIso) : new Date();
+  if (Number.isNaN(d.getTime())) {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  }
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 const GIFT_WALL_JPEG_CSS = `
@@ -266,10 +280,11 @@ const GIFT_WALL_JPEG_CSS = `
     color: var(--ink);
     background: #f7f0e3;
   }
-  .gift-export-card{
+  .gift-wall-export{
     width: min(100%, 520px);
     margin: 0 auto 32px;
   }
+  ${GIFT_WALL_CHROME_CSS}
   ${GIFT_CARD_VISUAL_CSS}
 `;
 
@@ -293,14 +308,6 @@ export function buildGiftCardsWallJpegHtml(sessionId, cards) {
 ${items}
 </body>
 </html>`;
-}
-
-/**
- * @param {object} c
- */
-/** @deprecated alias — JPEG export uses preview cards */
-export function buildGiftWallExportItemHtml(c) {
-  return buildGiftCardCellHtml(c);
 }
 
 function sanitizeFileStem(s) {
