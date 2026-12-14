@@ -8,10 +8,12 @@ import {
   applySyncedAnalysisUi,
   applySyncedStructureMapUi,
   applySyncedQuizStage,
+  applySyncedGiftStep,
   installClassroomBridge,
   syncTeacherReleaseAskButton,
   syncTeacherNextStepButton,
   syncTeacherStartQuizButton,
+  syncTeacherGiftAdvanceButton,
   teardownClassroomBridge,
 } from '../session/classroomBridge';
 import type {
@@ -47,12 +49,14 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     applySyncedAnalysisUi(state.analysisUi);
     applySyncedStructureMapUi(state.structureMapUi);
     applySyncedQuizStage(state.quizStage);
+    applySyncedGiftStep(state.giftStep);
     applyAskReleased(!!state.askReleased);
     applyInteractionGates(state.interactionGates);
     if (role === 'teacher') {
       syncTeacherReleaseAskButton();
       syncTeacherNextStepButton();
       syncTeacherStartQuizButton();
+      syncTeacherGiftAdvanceButton();
     }
   }, [role]);
 
@@ -122,6 +126,13 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     [patchState],
   );
 
+  const handleTeacherGiftStepChange = useCallback(
+    (step: number) => {
+      patchState({ giftStep: step });
+    },
+    [patchState],
+  );
+
   const handleSubmitResponse = useCallback(
     (body: SubmitPayload) => {
       submitResponse(body);
@@ -166,6 +177,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     handleTeacherAnalysisPatch,
     handleTeacherStructureMapPatch,
     handleTeacherQuizStageChange,
+    handleTeacherGiftStepChange,
     handleTeacherReleaseAsk,
     handleSubmitResponse,
     handleScoreDelta,
@@ -178,6 +190,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     handleTeacherAnalysisPatch,
     handleTeacherStructureMapPatch,
     handleTeacherQuizStageChange,
+    handleTeacherGiftStepChange,
     handleTeacherReleaseAsk,
     handleSubmitResponse,
     handleScoreDelta,
@@ -203,6 +216,8 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
         role === 'teacher' ? (patch) => h.handleTeacherStructureMapPatch(patch) : undefined,
       onTeacherQuizStageChange:
         role === 'teacher' ? (quizStage) => h.handleTeacherQuizStageChange(quizStage) : undefined,
+      onTeacherGiftStepChange:
+        role === 'teacher' ? (step) => h.handleTeacherGiftStepChange(step) : undefined,
       onSubmitResponse: role === 'student' ? (body) => h.handleSubmitResponse(body) : undefined,
       onScoreDelta: role === 'student' ? (delta) => h.handleScoreDelta(delta) : undefined,
       onWallLike: role === 'student' ? (id) => h.handleWallLike(id) : undefined,

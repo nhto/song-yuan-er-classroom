@@ -25,8 +25,7 @@ export function Panel5() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-[22px] font-bold">第一步 · 認識意象：柳與酒</p>
-                  <p className="text-[20px] font-bold text-[#22523f] mt-1">意象=看得見的事物+看不見的情感</p>
-                  <p className="text-[21px] text-[#6d6152] mt-0.5">先看看「柳」和「酒」，按一下它們，展開後面藏着的心意（<span id="teachTally">0 / 2</span>）。</p>
+                  <p className="text-[21px] text-[#6d6152] mt-1">先看看「柳」和「酒」，按一下它們，展開後面藏着的心意（<span id="teachTally">0 / 2</span>）。</p>
                 </div>
                 <span className="chip px-3 py-1 text-[18px]">按一下展開</span>
               </div>

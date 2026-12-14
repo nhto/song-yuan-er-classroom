@@ -8,9 +8,13 @@ export function Panel6() {
             <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">柒</span>
             <h2 className="display text-[29px] md:text-[36px] font-bold">延伸創作 · 離別贈言卡</h2>
           </div>
-          <div data-teacher-only="gift-skip">
-            <button id="btnTeacherGiftSkip" type="button" className="btn btn-primary px-5 py-2.5 text-[19px]">
-              略過創作 · 下一關 →
+          <div data-teacher-only="gift-advance">
+            <button
+              id="btnTeacherGiftAdvance"
+              type="button"
+              className="btn btn-primary px-5 py-2.5 text-[19px] hidden"
+            >
+              進入第二步 · 選信物（同步全班）→
             </button>
           </div>
         </div>

@@ -23,6 +23,7 @@ export type ClassroomBridgeOptions = {
   onTeacherAnalysisPatch?: (patch: { imgStep?: number; analysisUi?: AnalysisUiState }) => void;
   onTeacherStructureMapPatch?: (patch: { structureMapUi: StructureMapUiState }) => void;
   onTeacherQuizStageChange?: (quizStage: boolean) => void;
+  onTeacherGiftStepChange?: (step: number) => void;
 };
 
 declare global {
@@ -39,6 +40,7 @@ declare global {
       onAnalysisPatch?: (patch: { imgStep?: number; analysisUi?: AnalysisUiState }) => void;
       onStructureMapPatch?: (patch: { structureMapUi: StructureMapUiState }) => void;
       onQuizStageChange?: (quizStage: boolean) => void;
+      onGiftStepChange?: (step: number) => void;
       onSubmitResponse?: (body: SubmitPayload) => void;
       onScoreDelta?: (delta: number) => void;
       onWallLike?: (responseId: string) => void;
@@ -63,6 +65,7 @@ export function installClassroomBridge(options: ClassroomBridgeOptions) {
     onAnalysisPatch: options.role === 'teacher' ? options.onTeacherAnalysisPatch : undefined,
     onStructureMapPatch: options.role === 'teacher' ? options.onTeacherStructureMapPatch : undefined,
     onQuizStageChange: options.role === 'teacher' ? options.onTeacherQuizStageChange : undefined,
+    onGiftStepChange: options.role === 'teacher' ? options.onTeacherGiftStepChange : undefined,
     onSubmitResponse: options.role === 'student' ? options.onSubmitResponse : undefined,
     onScoreDelta: options.role === 'student' ? options.onScoreDelta : undefined,
     onWallLike: options.role === 'student' ? options.onWallLike : undefined,
@@ -94,6 +97,7 @@ export function installClassroomBridge(options: ClassroomBridgeOptions) {
   syncTeacherReleaseAskButton();
   syncTeacherNextStepButton();
   syncTeacherStartQuizButton();
+  syncTeacherGiftAdvanceButton();
 }
 
 export function applyAskReleased(released: boolean) {
@@ -160,8 +164,19 @@ export function applySyncedQuizStage(quizStage: boolean | undefined) {
   if (typeof fn === 'function') fn(quizStage);
 }
 
+export function applySyncedGiftStep(step: number | undefined) {
+  if (typeof step !== 'number') return;
+  const fn = (window as unknown as { __classroomApplyGiftStep?: (s: number) => void }).__classroomApplyGiftStep;
+  if (typeof fn === 'function') fn(step);
+}
+
 export function syncTeacherStartQuizButton() {
   const fn = (window as unknown as { syncTeacherStartQuizButton?: () => void }).syncTeacherStartQuizButton;
+  if (typeof fn === 'function') fn();
+}
+
+export function syncTeacherGiftAdvanceButton() {
+  const fn = (window as unknown as { syncTeacherGiftAdvanceButton?: () => void }).syncTeacherGiftAdvanceButton;
   if (typeof fn === 'function') fn();
 }
 

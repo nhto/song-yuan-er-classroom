@@ -33,6 +33,8 @@ export type SessionState = {
   structureMapUi?: StructureMapUiState;
   /** 字詞·詩句（關卡 4）第二步問答，老師按下「開始字詞問答」後全班同步 */
   quizStage?: boolean;
+  /** 贈言創作（關卡 7）子步驟 1–4，由老師「同步全班」推進 */
+  giftStep?: number;
 };
 
 export type StudentResponse = {

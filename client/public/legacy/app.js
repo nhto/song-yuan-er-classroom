@@ -135,6 +135,7 @@ function goPanel(i, opts) {
   window.__classroomStatePanel = i;
   if (typeof syncTeacherNextStepButton === 'function') syncTeacherNextStepButton();
   if (typeof syncTeacherStartQuizButton === 'function') syncTeacherStartQuizButton();
+  if (typeof syncTeacherGiftAdvanceButton === 'function') syncTeacherGiftAdvanceButton();
   if (typeof renderWall === 'function') renderWall();
   if (typeof syncWallScopeCopy === 'function') syncWallScopeCopy();
   if (opts.fromSync) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -862,22 +863,6 @@ async function avatarPlayAll() {
 }
 const btnNextStep = $('#btnNextStep');
 if (btnNextStep) btnNextStep.addEventListener('click', classroomGoNextStep);
-const btnTeacherGiftSkip = $('#btnTeacherGiftSkip');
-if (btnTeacherGiftSkip) btnTeacherGiftSkip.addEventListener('click', () => {
-  if (window.__CLASSROOM_ROLE__ === 'student') return;
-  const next = Math.min(7, state.panel + 1);
-  if (next === state.panel) {
-    toast('已經是最後一關');
-    return;
-  }
-  if (window.__CLASSROOM_ROLE__ === 'teacher') classroomGoNextStep();
-  else {
-    goPanel(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-  toast('已略過贈言創作，進入下一關');
-});
-
 const btnAvatarTalk = $('#btnAvatarTalk');
 if (btnAvatarTalk) btnAvatarTalk.addEventListener('click', avatarPlayAll);
 $('#btnAvatarReplay').addEventListener('click', () => { toast('王維重新登場'); avatarPlayAll(); });
@@ -1545,6 +1530,10 @@ function renderTeachMap() {
   const box = $('#teachMap');
   if (!box) return;
   let html = '<div class="im-core"><b>離別之情</b><span>捨不得朋友走</span></div><div class="im-chain">';
+  html += '<div class="im-line im-def" style="--c:#22523f">' +
+    '<div class="im-fig im-fig-def" aria-hidden="true"><span>意</span></div>' +
+    '<p class="im-formula">意象<span class="im-sym">=</span>看得見的事物<span class="im-sym">+</span>看不見的情感</p>' +
+    '</div>';
   IMG_MAP.forEach((m, i) => {
     const open = state.teachOpen.has(m.k);
     html += '<div class="im-line' + (open ? ' open' : '') + '" style="--c:' + m.color + '" data-i="' + i + '" role="button" aria-expanded="' + open + '">' +
@@ -1997,6 +1986,16 @@ const GIFT_STEP_TIPS = {
   3: '第三步：可請 AI 起草七言絕句，或直接下一步（生成時會自動起草）。',
   4: '第四步：生成預覽，滿意後貼上共享牆提交。',
 };
+const GIFT_STEP_ADVANCE_LABELS = {
+  1: '進入第二步 · 選信物（同步全班）→',
+  2: '進入第三步 · 七言絕句（同步全班）→',
+  3: '進入第四步 · 生成預覽（同步全班）→',
+};
+const GIFT_STEP_SYNC_TOAST = {
+  2: '老師請大家開始選離別信物',
+  3: '老師請大家進入七言絕句（可選）',
+  4: '老師請大家生成預覽並準備提交',
+};
 function renderGiftSteps() {
   const s = state.giftStep || 1;
   imgStepOn($('#giftStep1Pill'), s === 1, s > 1);
@@ -2015,7 +2014,8 @@ function syncGiftStepNav() {
   const n2 = $('#btnGiftStepNext2');
   if (n2) n2.disabled = !giftItemReadyForNext();
 }
-function showGiftStep(s) {
+function showGiftStep(s, opts) {
+  opts = opts || {};
   state.giftStep = Math.max(1, Math.min(4, s));
   [1, 2, 3, 4].forEach(n => {
     const el = $('#giftStep' + n);
@@ -2025,6 +2025,48 @@ function showGiftStep(s) {
   if (tip) tip.textContent = GIFT_STEP_TIPS[state.giftStep] || '';
   renderGiftSteps();
   syncGiftStepNav();
+  if (typeof syncTeacherGiftAdvanceButton === 'function') syncTeacherGiftAdvanceButton();
+}
+function classroomAdvanceGiftStep() {
+  if (window.__CLASSROOM_ROLE__ !== 'teacher') return;
+  if (state.panel !== 6) {
+    toast('請先切到「贈言創作」關卡');
+    return;
+  }
+  const cur = state.giftStep || 1;
+  if (cur >= 4) {
+    toast('已在贈言卡最後一步');
+    return;
+  }
+  const next = cur + 1;
+  showGiftStep(next);
+  const bridge = window.__classroomBridge;
+  if (bridge && typeof bridge.onGiftStepChange === 'function') bridge.onGiftStepChange(next);
+  const msg = { 2: '已帶全班進入第二步 · 選信物', 3: '已帶全班進入第三步 · 七言絕句', 4: '已帶全班進入第四步 · 生成預覽' };
+  toast(msg[next] || '已帶全班進入下一步');
+}
+window.__classroomApplyGiftStep = function (step) {
+  const s = Number(step);
+  if (!Number.isFinite(s) || s < 1 || s > 4) return;
+  showGiftStep(s, { fromSync: true });
+  if (window.__CLASSROOM_ROLE__ === 'student' && GIFT_STEP_SYNC_TOAST[s]) toast(GIFT_STEP_SYNC_TOAST[s]);
+};
+function syncTeacherGiftAdvanceButton() {
+  const btn = $('#btnTeacherGiftAdvance');
+  const wrap = btn && btn.closest('[data-teacher-only="gift-advance"]');
+  if (!btn || window.__CLASSROOM_ROLE__ !== 'teacher') return;
+  const show = state.panel === 6 && (state.giftStep || 1) < 4;
+  if (wrap) wrap.classList.toggle('hidden', !show);
+  else btn.classList.toggle('hidden', !show);
+  if (show) {
+    const step = state.giftStep || 1;
+    btn.textContent = GIFT_STEP_ADVANCE_LABELS[step] || '進入下一步（同步全班）→';
+  }
+}
+window.syncTeacherGiftAdvanceButton = syncTeacherGiftAdvanceButton;
+const btnTeacherGiftAdvance = $('#btnTeacherGiftAdvance');
+if (btnTeacherGiftAdvance) {
+  btnTeacherGiftAdvance.addEventListener('click', () => classroomAdvanceGiftStep());
 }
 function giftValidateStep(step) {
   if (step === 1) {

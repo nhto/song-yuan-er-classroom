@@ -574,6 +574,32 @@
   .im-say{ display:flex; flex-direction:column; font-size:24px; font-weight:700;
     color:#3a352d; line-height:1.32; }
   .im-say i{ font-style:normal; font-size:19px; font-weight:400; color:#8a7a62; margin-top:4px; }
+  /* 第一步：意象定義卡（靜態，樣式與柳／酒同列） */
+  .im-line.im-def{
+    cursor:default; user-select:text; pointer-events:none;
+    border-color:rgba(34,82,63,.28);
+    background:linear-gradient(180deg,rgba(255,253,248,.98),rgba(238,245,238,.92));
+  }
+  .im-line.im-def:hover{ transform:none; border-color:rgba(34,82,63,.28);
+    box-shadow:0 8px 18px -18px rgba(43,38,34,.7); }
+  .im-fig-def{
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(160deg,#eef5ee,#dce9dc);
+  }
+  .im-fig-def span{
+    font-family:var(--font-serif, 'Noto Serif TC', serif);
+    font-size:52px; font-weight:800; line-height:1; color:#22523f;
+    text-shadow:0 2px 0 rgba(255,255,255,.65);
+  }
+  .im-formula{
+    flex:1 1 200px; margin:0; font-size:22px; font-weight:800;
+    color:#22523f; line-height:1.45; letter-spacing:.02em;
+  }
+  .im-formula .im-sym{ color:#b3402f; padding:0 3px; font-weight:900; }
+  @media (max-width:640px){
+    .im-formula{ font-size:18px; }
+    .im-fig-def span{ font-size:44px; }
+  }
   /* 第一步：柳、酒先出現，按一下才展開後半段解釋 */
   .im-line{ cursor:pointer; user-select:none;
     transition:transform .18s cubic-bezier(.2,.8,.2,1), border-color .18s, box-shadow .18s; }
