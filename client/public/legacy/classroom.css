@@ -533,13 +533,83 @@
     .gift-thumb{ width:37px; height:37px; }
   }
 
-  /* 關五 · 第一步「甚麼是意象」示意圖 */
-  .imagery-intro-fig{ margin:0; }
-  .imagery-intro-img{
-    display:block; width:100%; max-width:920px; margin:0 auto;
-    border-radius:14px; border:1px solid rgba(120,96,60,.22);
+  /* 關五 · 第一步「甚麼是意象」HTML 示意圖（大字精簡版，等比縮放嵌入） */
+  .imagery-intro-stage{
+    position:relative; width:100%; max-width:920px; margin:0 auto 4px;
+    overflow:hidden; border-radius:14px;
+    border:1px solid rgba(120,96,60,.22);
     box-shadow:0 12px 28px -22px rgba(43,38,34,.75);
+    font-family:"Kaiti TC","KaiTi","STKaiti","BiauKai","Songti TC","Noto Serif TC",var(--font-serif,serif);
   }
+  .imagery-intro-page{
+    position:relative; width:1700px; height:1120px; transform-origin:top left;
+    background:url('/legacy/assets/imagery-intro-bg.png') center/cover no-repeat;
+    overflow:hidden;
+  }
+  .imagery-intro-page::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 45%, rgba(255,253,246,.6) 0%, rgba(255,253,246,.22) 55%, rgba(240,235,220,.45) 100%);
+  }
+  .imagery-intro-inner{
+    position:absolute; inset:0; padding:50px 60px 40px; display:flex; flex-direction:column; z-index:2;
+  }
+  .imagery-intro-head{ text-align:center; }
+  .imagery-intro-title{
+    margin:0; font-size:68px; letter-spacing:.1em; color:#33403a; font-weight:400; line-height:1.2;
+  }
+  .imagery-intro-sub{ margin:16px 0 0; font-size:38px; letter-spacing:.1em; color:#5f6b5c; }
+  .imagery-intro-sub b{ font-weight:400; color:#a75d5d; }
+  .imagery-intro-formula{
+    margin-top:40px; display:flex; align-items:stretch; justify-content:center;
+  }
+  .imagery-intro-op{
+    flex:0 0 78px; display:flex; align-items:center; justify-content:center;
+    font-size:64px; color:#8fa08e;
+  }
+  .imagery-intro-op.eq{ color:#a75d5d; }
+  .imagery-intro-box{
+    position:relative; width:462px; padding:30px 26px 28px; text-align:center;
+    background:rgba(255,253,247,.87); border:1px solid #cfd6c6; border-radius:4px;
+    box-shadow:0 8px 22px rgba(96,96,78,.14);
+    display:flex; flex-direction:column; justify-content:center;
+  }
+  .imagery-intro-box::before{
+    content:""; position:absolute; inset:9px; border:1px solid rgba(180,190,170,.55);
+    border-radius:3px; pointer-events:none;
+  }
+  .imagery-intro-box .tag{ font-size:23px; letter-spacing:.28em; color:#93a08c; }
+  .imagery-intro-box .big{
+    font-size:50px; letter-spacing:.05em; color:#2f3b34; margin-top:12px; line-height:1.3;
+  }
+  .imagery-intro-box.feel{ border-color:#e0c4c0; background:rgba(255,251,248,.87); }
+  .imagery-intro-box.feel::before{ border-color:rgba(215,185,180,.55); }
+  .imagery-intro-box.feel .tag{ color:#c08d88; }
+  .imagery-intro-box.result{ border:1px solid #b7c4b2; background:rgba(247,250,242,.93); }
+  .imagery-intro-box.result .tag{ color:#8fa08e; }
+  .imagery-intro-box.result .big{
+    font-size:64px; letter-spacing:.22em; color:#3d5544; margin-top:6px;
+  }
+  .imagery-intro-card{
+    position:relative; margin-top:auto; margin-bottom:auto; display:flex; align-items:center; gap:36px;
+    padding:26px 34px; background:rgba(255,253,247,.86); border:1px solid #d3dacb; border-radius:4px;
+    box-shadow:0 8px 20px rgba(96,96,78,.12);
+  }
+  .imagery-intro-pic{
+    flex:0 0 330px; height:330px; border-radius:3px; overflow:hidden;
+    border:7px solid #fdfbf5; box-shadow:0 5px 14px rgba(90,90,72,.2);
+  }
+  .imagery-intro-pic img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .imagery-intro-txt{ flex:1; display:flex; flex-direction:column; gap:18px; }
+  .imagery-intro-txt .q{ font-size:32px; color:#3c4a3e; letter-spacing:.04em; }
+  .imagery-intro-txt .step{
+    display:flex; align-items:center; gap:18px; font-size:40px; line-height:1.4; color:#4c5a4e;
+  }
+  .imagery-intro-txt .step i{
+    flex:0 0 auto; font-style:normal; font-size:26px; letter-spacing:.04em; color:#fdfcf7;
+    background:#9aac97; border-radius:4px; padding:6px 14px;
+  }
+  .imagery-intro-txt .step.feel i{ background:#c6938e; }
+  .imagery-intro-txt .step b{ font-weight:400; color:#8f4f4f; }
 
   /* 關五 · 認識意象關係圖 */
   .idea-map{ display:flex; align-items:center; gap:22px; margin-top:18px; flex-wrap:wrap; }

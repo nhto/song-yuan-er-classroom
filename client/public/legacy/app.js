@@ -129,6 +129,13 @@ function goPanel(i, opts) {
   if (typeof handleBgm === 'function') handleBgm(i);
   if (i === 7) $('.panel-in', target).classList.add('stagger');
   if (i === 2) vrPreloadImages();
+  if (i === 5) {
+    bindImageryIntroResize();
+    requestAnimationFrame(() => {
+      fitImageryIntroDiagram();
+      requestAnimationFrame(fitImageryIntroDiagram);
+    });
+  }
   if (i === 6 && typeof showGiftStep === 'function') showGiftStep(state.giftStep || 1);
   if (!opts.fromSync && window.__CLASSROOM_ROLE__ === 'teacher' && window.__classroomBridge && typeof window.__classroomBridge.onPanelChange === 'function') {
     window.__classroomBridge.onPanelChange(i);
@@ -1512,6 +1519,28 @@ window.__classroomApplyAnalysisUi = function (ui) {
   state.structOpen = new Set(Array.isArray(ui.structOpen) ? ui.structOpen : []);
   refreshImgStageViews();
 };
+/* ---------- 第一步 · 認識意象示意圖（HTML 大字精簡版縮放） ---------- */
+const IMAGERY_INTRO_BASE_W = 1700;
+const IMAGERY_INTRO_BASE_H = 1120;
+let imageryIntroResizeBound = false;
+function fitImageryIntroDiagram() {
+  const host = $('#imageryIntroStage');
+  const page = $('#imageryIntroPage');
+  if (!host || !page) return;
+  const w = host.clientWidth;
+  if (!w) return;
+  const s = Math.min(w / IMAGERY_INTRO_BASE_W, 1);
+  page.style.transform = 'scale(' + s + ')';
+  host.style.height = Math.ceil(IMAGERY_INTRO_BASE_H * s) + 'px';
+}
+function bindImageryIntroResize() {
+  if (imageryIntroResizeBound) return;
+  imageryIntroResizeBound = true;
+  window.addEventListener('resize', () => {
+    if (state.panel === 5) fitImageryIntroDiagram();
+  });
+}
+
 /* ---------- 第一步 · 認識意象：柳與酒（按一下展開） ---------- */
 const IMG_MAP = [
   {
