@@ -91,7 +91,6 @@ function defaultState() {
     analysisUi: defaultAnalysisUi(),
     structureMapUi: defaultStructureMapUi(),
     quizStage: false,
-    giftStep: 1,
   };
 }
 
@@ -233,9 +232,6 @@ export function patchSessionState(session, patch) {
   if (typeof patch.quizStage === 'boolean') {
     session.state.quizStage = patch.quizStage;
   }
-  if (typeof patch.giftStep === 'number') {
-    session.state.giftStep = Math.max(1, Math.min(4, Math.floor(patch.giftStep)));
-  }
   return session.state;
 }
 
@@ -252,7 +248,6 @@ export function serializeState(state) {
     analysisUi: normalizeAnalysisUi(state.analysisUi),
     structureMapUi: normalizeStructureMapUi(state.structureMapUi),
     quizStage: !!state.quizStage,
-    giftStep: typeof state.giftStep === 'number' ? state.giftStep : 1,
   };
 }
 

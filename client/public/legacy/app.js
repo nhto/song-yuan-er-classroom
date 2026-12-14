@@ -43,6 +43,7 @@ const state = {
   itemCustomName: '',
   itemDisplayName: '',
   giftMatchNote: '',
+  giftMatchKind: '',
   customArt: '',
   artUrl: '',
   giftArtLoading: false,
@@ -321,7 +322,7 @@ function giftArtImgTag(src, alt, fallbackName) {
  * 學生輸入信物：從課堂／預製插圖庫配對（不呼叫 OpenRouter 生圖）。
  * 1) 命中預製古風水彩（100 + 40 cartoon/IP）→ 用該圖
  * 2) 命中課堂六種信物／別名 → 用 gift-default 插圖
- * 3) 其餘 → 六張課堂預設插圖中隨機一張
+ * 3) 其餘 → 六張獨立預設插圖（gift-default）中隨機一張（非上方六種課堂信物）
  * @param {string} itemName
  */
 async function confirmStudentGiftItem(itemName) {
@@ -348,6 +349,7 @@ async function confirmStudentGiftItem(itemName) {
   state.itemCustomName = resolved.userLabel;
   state.itemDisplayName = resolved.displayName;
   state.giftMatchNote = resolved.note || '';
+  state.giftMatchKind = resolved.matched || '';
   state.itemPick = resolved.itemKey === 'custom' ? 'custom' : resolved.itemKey;
   state.itemChosen = resolved.itemKey;
   state.artUrl = resolved.art;
@@ -1987,14 +1989,9 @@ const GIFT_STEP_TIPS = {
   4: '第四步：生成預覽，滿意後貼上共享牆提交。',
 };
 const GIFT_STEP_ADVANCE_LABELS = {
-  1: '進入第二步 · 選信物（同步全班）→',
-  2: '進入第三步 · 七言絕句（同步全班）→',
-  3: '進入第四步 · 生成預覽（同步全班）→',
-};
-const GIFT_STEP_SYNC_TOAST = {
-  2: '老師請大家開始選離別信物',
-  3: '老師請大家進入七言絕句（可選）',
-  4: '老師請大家生成預覽並準備提交',
+  1: '進入第二步 · 選信物 →',
+  2: '進入第三步 · 七言絕句 →',
+  3: '進入第四步 · 生成預覽 →',
 };
 function renderGiftSteps() {
   const s = state.giftStep || 1;
@@ -2040,17 +2037,9 @@ function classroomAdvanceGiftStep() {
   }
   const next = cur + 1;
   showGiftStep(next);
-  const bridge = window.__classroomBridge;
-  if (bridge && typeof bridge.onGiftStepChange === 'function') bridge.onGiftStepChange(next);
-  const msg = { 2: '已帶全班進入第二步 · 選信物', 3: '已帶全班進入第三步 · 七言絕句', 4: '已帶全班進入第四步 · 生成預覽' };
-  toast(msg[next] || '已帶全班進入下一步');
+  const msg = { 2: '第二步 · 選信物', 3: '第三步 · 七言絕句', 4: '第四步 · 生成預覽' };
+  toast('已進入' + (msg[next] || '下一步'));
 }
-window.__classroomApplyGiftStep = function (step) {
-  const s = Number(step);
-  if (!Number.isFinite(s) || s < 1 || s > 4) return;
-  showGiftStep(s, { fromSync: true });
-  if (window.__CLASSROOM_ROLE__ === 'student' && GIFT_STEP_SYNC_TOAST[s]) toast(GIFT_STEP_SYNC_TOAST[s]);
-};
 function syncTeacherGiftAdvanceButton() {
   const btn = $('#btnTeacherGiftAdvance');
   const wrap = btn && btn.closest('[data-teacher-only="gift-advance"]');
@@ -2060,7 +2049,7 @@ function syncTeacherGiftAdvanceButton() {
   else btn.classList.toggle('hidden', !show);
   if (show) {
     const step = state.giftStep || 1;
-    btn.textContent = GIFT_STEP_ADVANCE_LABELS[step] || '進入下一步（同步全班）→';
+    btn.textContent = GIFT_STEP_ADVANCE_LABELS[step] || '進入下一步 →';
   }
 }
 window.syncTeacherGiftAdvanceButton = syncTeacherGiftAdvanceButton;
@@ -2225,8 +2214,15 @@ const ITEMS = [
     ]
   }
 ];
-/** 六種課堂信物插圖（自訂名稱未命中時隨機配一張） */
-const GIFT_DEFAULT_ART = ITEMS.map(it => it.img);
+/** 自訂信物未命中圖庫時的六張預設插圖（獨立於上方六種課堂信物卡片） */
+const GIFT_DEFAULT_ART = [
+  '/legacy/assets/gift-default-01.png',
+  '/legacy/assets/gift-default-02.png',
+  '/legacy/assets/gift-default-03.png',
+  '/legacy/assets/gift-default-04.png',
+  '/legacy/assets/gift-default-05.png',
+  '/legacy/assets/gift-default-06.png',
+];
 
 /** @returns {typeof ITEMS[number] | null} */
 function findPresetGiftItem(raw) {
@@ -2396,13 +2392,13 @@ function renderItemInfo() {
     }
     it = {
       name: state.itemDisplayName || state.itemCustomName || '信物',
-      era: state.giftMatchNote && state.giftMatchNote.indexOf('預製') >= 0
+      era: (state.giftMatchKind || '').indexOf('preset100') === 0
         ? '自訂 · 預製古風水彩'
-        : '自訂 · 預設插圖隨機配對',
+        : '自訂 · 預設插圖配對',
       img: state.artUrl || state.customArt,
       points: [
         '這是你自己輸入的物品，它對你和收卡人有著特別的意義。',
-        state.giftMatchNote || '已從六種課堂信物插圖中隨機配對一張，會印在贈言卡上並作底紋。',
+        state.giftMatchNote || '已從預設備用插圖中隨機配對一張，會印在贈言卡上並作底紋。',
       ],
     };
   } else if (state.itemChosen) {
@@ -2524,7 +2520,7 @@ function lookupPresetArtSearchLocal(raw) {
   return null;
 }
 
-function giftResultFromPreset100(userLabel, art100, matchKind, classroom) {
+function giftResultFromPreset100(userLabel, art100, matchKind) {
   const kind = matchKind || 'preset100';
   const noteByKind = {
     preset100: '已配對預製古風水彩插圖「' + art100.name + '」。',
@@ -2532,17 +2528,6 @@ function giftResultFromPreset100(userLabel, art100, matchKind, classroom) {
     preset100_agent: 'AI 已從預製插圖庫中挑選「' + art100.name + '」。',
   };
   const note = noteByKind[kind] || noteByKind.preset100;
-  if (classroom) {
-    return {
-      userLabel,
-      displayName: art100.name,
-      itemKey: classroom.k,
-      art: art100.url,
-      matched: kind,
-      preset: classroom,
-      note,
-    };
-  }
   return {
     userLabel,
     displayName: art100.name,
@@ -2606,7 +2591,7 @@ async function resolveGiftItemFromInput(raw) {
 
   const smart = await lookupPresetArtSmart(userLabel);
   if (smart && smart.art100) {
-    return giftResultFromPreset100(userLabel, smart.art100, smart.matchKind, classroom);
+    return giftResultFromPreset100(userLabel, smart.art100, smart.matchKind);
   }
 
   if (classroom) {
@@ -2629,7 +2614,7 @@ async function resolveGiftItemFromInput(raw) {
     itemKey: 'custom',
     art,
     matched: 'default',
-    note: '「' + userLabel + '」找不到合適的預製插圖，已隨機配對一張課堂預設插圖。',
+    note: '「' + userLabel + '」找不到合適的預製插圖，已隨機配對一張預設備用插圖。',
   };
 }
 const ART_INK = '#3f3830';
@@ -3605,7 +3590,7 @@ $('#btnReset').addEventListener('click', () => {
   state.giftStep = 1;
   state.artUrl = '';
   state.itemPick = null; state.itemChosen = null; state.itemCustomName = '';
-  state.itemDisplayName = ''; state.giftMatchNote = ''; state.customArt = '';
+  state.itemDisplayName = ''; state.giftMatchNote = ''; state.giftMatchKind = ''; state.customArt = '';
   state.poem = null; state.poemAI = null; state.poemKeys = [];
   setGiftFormLocked(false);
   state.mapOpen = new Set(); state.mapLeaves = new Set(); state.mapBase = 0; state.mapSel = null;

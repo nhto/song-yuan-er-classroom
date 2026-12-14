@@ -14,7 +14,7 @@ export function Panel6() {
               type="button"
               className="btn btn-primary px-5 py-2.5 text-[19px] hidden"
             >
-              進入第二步 · 選信物（同步全班）→
+              進入第二步 · 選信物 →
             </button>
           </div>
         </div>
