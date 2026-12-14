@@ -77,6 +77,13 @@ export function useSessionSocket({ role, token, onState, enabled = true }: UseSe
         .__classroomOnGiftRevoked;
       if (typeof fn === 'function') fn(payload);
     });
+    socket.on('session:ended', (payload: { message?: string }) => {
+      const fn = (window as unknown as { classroomOnLessonEnded?: (p: { message?: string }) => void })
+        .classroomOnLessonEnded;
+      if (typeof fn === 'function') fn(payload || {});
+      if (role === 'student') socket.disconnect();
+    });
+
     socket.on('submit:error', (payload: { error?: string }) => {
       const code = payload?.error;
       const msg =
@@ -126,12 +133,18 @@ export function useSessionSocket({ role, token, onState, enabled = true }: UseSe
     [role],
   );
 
+  const endLesson = useCallback(() => {
+    if (role !== 'teacher') return;
+    socketRef.current?.emit('teacher:end_lesson');
+  }, [role]);
+
   return {
     connected,
     patchState,
     submitResponse,
     submitScoreDelta,
     submitWallLike,
+    endLesson,
     responses,
     studentCount,
     setStudentCount,

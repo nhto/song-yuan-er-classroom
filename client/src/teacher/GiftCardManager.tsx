@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   deleteGiftCards,
+  downloadGiftCardsJpegZip,
   downloadGiftCardsPrint,
   fetchGiftCards,
   fetchSessionReport,
@@ -72,6 +73,19 @@ export function GiftCardManager({ enabled = true }: GiftCardManagerProps) {
     }
   }
 
+  async function handleJpegZip() {
+    const ids = selected.size ? [...selected] : undefined;
+    setLoading(true);
+    setError(null);
+    try {
+      await downloadGiftCardsJpegZip(ids);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'JPEG 壓縮下載失敗');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleReport() {
     setError(null);
     try {
@@ -107,7 +121,15 @@ export function GiftCardManager({ enabled = true }: GiftCardManagerProps) {
           刪除選取
         </button>
         <button type="button" className="gift-mgr-btn gift-mgr-btn--primary" onClick={() => void handlePrint()}>
-          下載 PDF（4 張／頁）
+          下載 PDF（3 張／頁）
+        </button>
+        <button
+          type="button"
+          className="gift-mgr-btn gift-mgr-btn--primary"
+          disabled={loading || cards.length === 0}
+          onClick={() => void handleJpegZip()}
+        >
+          下載 JPEG ZIP（共享牆格式）
         </button>
         <button type="button" className="gift-mgr-btn" onClick={() => void handleReport()}>
           課後報表 JSON

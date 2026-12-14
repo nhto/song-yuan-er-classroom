@@ -150,6 +150,10 @@ body.classroom-synced.teacher-session #btnTeacherGiftAdvance {
   display: inline-flex !important;
 }
 
+body.classroom-synced.teacher-session #lessonEndWrap.lesson-end-visible {
+  display: block !important;
+}
+
 /* 老師專用區塊（數字人、開放作答等） */
 body.student-session [data-teacher-only] {
   display: none !important;

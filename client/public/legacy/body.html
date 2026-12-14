@@ -683,6 +683,13 @@
           </div>
         </div>
       </div>
+
+      <div class="mt-6 hidden lesson-end-cta" data-teacher-only id="lessonEndWrap">
+        <button type="button" id="btnEndLesson" class="btn btn-primary w-full px-6 py-3.5 text-[22px] font-bold">
+          End lesson
+        </button>
+        <p class="mt-2 text-center text-[17px] text-[#8a7a62]">結束後，所有學生會離開課堂並收到完成祝賀。</p>
+      </div>
     </div>
   </section>
 
@@ -712,5 +719,28 @@
     <p class="text-[16px] text-[#8a7a62] mt-1.5">字形依據：香港教育局《常用字字形表》／《香港小學學習字詞表》　·　楷體：自由香港楷書</p>
   </div>
 </footer>
+
+<div class="lesson-dialog hidden" id="dialogEndLessonConfirm" role="dialog" aria-modal="true" aria-labelledby="dialogEndLessonTitle" aria-hidden="true">
+  <div class="lesson-dialog__backdrop" aria-hidden="true"></div>
+  <div class="lesson-dialog__card">
+    <h3 class="display text-[26px] font-bold text-[#2b2622]" id="dialogEndLessonTitle">結束課堂？</h3>
+    <p class="mt-3 text-[20px] leading-relaxed text-[#6d6152]">確定要結束本堂課嗎？所有學生將會離開課堂，並收到完成祝賀訊息。</p>
+    <div class="mt-5 flex flex-wrap gap-3 justify-end">
+      <button type="button" id="btnEndLessonCancel" class="btn btn-ghost px-5 py-2.5 text-[20px]">取消</button>
+      <button type="button" id="btnEndLessonYes" class="btn btn-primary px-5 py-2.5 text-[20px]">是，結束課堂</button>
+    </div>
+  </div>
+</div>
+
+<div class="lesson-dialog hidden" id="dialogLessonComplete" role="dialog" aria-modal="true" aria-labelledby="dialogLessonCompleteTitle" aria-hidden="true">
+  <div class="lesson-dialog__backdrop" aria-hidden="true"></div>
+  <div class="lesson-dialog__card lesson-dialog__card--celebrate">
+    <h3 class="display text-[28px] font-bold text-[#b3402f]" id="dialogLessonCompleteTitle">恭喜完成課堂！</h3>
+    <p class="mt-3 text-[21px] leading-relaxed text-[#6d6152]" id="dialogLessonCompleteBody">恭喜你順利完成這堂課，做得很好！</p>
+    <div class="mt-6 flex justify-center">
+      <button type="button" id="btnLessonCompleteOk" class="btn btn-primary px-8 py-3 text-[21px]">確定</button>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast"></div>

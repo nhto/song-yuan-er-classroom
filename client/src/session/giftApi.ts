@@ -23,10 +23,13 @@ function authHeaders() {
   };
 }
 
-async function fetchPrintHtml(ids?: string[]): Promise<{ sessionId: string; html: string }> {
+async function fetchPrintHtml(
+  endpoint: 'pdf' | 'wall-jpeg',
+  ids?: string[],
+): Promise<{ sessionId: string; html: string }> {
   const sessionId = getSessionId();
   if (!sessionId) throw new Error('missing_session');
-  const res = await fetch(`/api/sessions/${sessionId}/gift-cards/pdf`, {
+  const res = await fetch(`/api/sessions/${sessionId}/gift-cards/${endpoint}`, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify(ids?.length ? { ids } : {}),
@@ -37,6 +40,36 @@ async function fetchPrintHtml(ids?: string[]): Promise<{ sessionId: string; html
   }
   const html = await res.text();
   return { sessionId, html };
+}
+
+function absolutizeImages(doc: Document) {
+  const origin = window.location.origin;
+  doc.querySelectorAll('img[src^="/"]').forEach((img) => {
+    const src = img.getAttribute('src');
+    if (src) img.setAttribute('src', `${origin}${src}`);
+  });
+}
+
+async function loadExportFrame(html: string): Promise<{ doc: Document; iframe: HTMLIFrameElement }> {
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('title', '贈言卡匯出');
+  iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:560px;height:2400px;border:0;';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentDocument;
+  if (!doc) {
+    iframe.remove();
+    throw new Error('print_frame_failed');
+  }
+
+  doc.open();
+  doc.write(html);
+  doc.close();
+  absolutizeImages(doc);
+  await waitForImages(doc);
+  await new Promise((r) => window.setTimeout(r, 150));
+
+  return { doc, iframe };
 }
 
 function waitForImages(doc: Document, timeoutMs = 12000): Promise<void> {
@@ -95,16 +128,14 @@ export async function deleteGiftCards(ids: string[]) {
 }
 
 export async function downloadGiftCardsPrint(ids?: string[]) {
-  const { sessionId, html } = await fetchPrintHtml(ids);
-
+  const { sessionId, html } = await fetchPrintHtml('pdf', ids);
   const iframe = document.createElement('iframe');
   iframe.setAttribute('title', '贈言卡列印');
   iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;';
   document.body.appendChild(iframe);
 
   const doc = iframe.contentDocument;
-  const win = iframe.contentWindow;
-  if (!doc || !win) {
+  if (!doc) {
     iframe.remove();
     throw new Error('print_frame_failed');
   }
@@ -112,30 +143,104 @@ export async function downloadGiftCardsPrint(ids?: string[]) {
   doc.open();
   doc.write(html);
   doc.close();
-
+  absolutizeImages(doc);
   await waitForImages(doc);
+  await new Promise((r) => window.setTimeout(r, 120));
 
   try {
-    const mod = await import('html2pdf.js');
-    const html2pdf = mod.default;
-    const root = doc.body.querySelector('.print-root') || doc.body;
-    await html2pdf()
-      .set({
-        margin: [0, 0, 0, 0],
-        filename: `gift-cards-${sessionId}.pdf`,
-        image: { type: 'jpeg', quality: 0.92 },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          allowTaint: true,
-          logging: false,
-          windowWidth: root.scrollWidth,
-        },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['css', 'legacy'], before: '.page', avoid: '.cell' },
-      })
-      .from(root)
-      .save();
+    const [canvasMod, jspdfMod] = await Promise.all([
+      import('html2canvas'),
+      import('jspdf'),
+    ]);
+    const html2canvas = canvasMod.default;
+    const { jsPDF } = jspdfMod;
+    const pages = Array.from(doc.querySelectorAll<HTMLElement>('.page'));
+    if (!pages.length) throw new Error('print_no_pages');
+
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const pageW = 210;
+    const pageH = 297;
+
+    for (let i = 0; i < pages.length; i++) {
+      if (i > 0) pdf.addPage();
+      const canvas = await html2canvas(pages[i], {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        logging: false,
+        backgroundColor: '#f7f0e3',
+        width: pages[i].offsetWidth,
+        height: pages[i].offsetHeight,
+        windowWidth: pages[i].offsetWidth,
+        windowHeight: pages[i].offsetHeight,
+      });
+      const img = canvas.toDataURL('image/jpeg', 0.92);
+      pdf.addImage(img, 'JPEG', 0, 0, pageW, pageH);
+    }
+
+    pdf.save(`gift-cards-${sessionId}.pdf`);
+  } finally {
+    iframe.remove();
+  }
+}
+
+function canvasToJpegBlob(canvas: HTMLCanvasElement, quality = 0.92): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('jpeg_encode_failed'))),
+      'image/jpeg',
+      quality,
+    );
+  });
+}
+
+export async function downloadGiftCardsJpegZip(ids?: string[]) {
+  const { sessionId, html } = await fetchPrintHtml('wall-jpeg', ids);
+  const { doc, iframe } = await loadExportFrame(html);
+
+  try {
+    const [html2canvasMod, jszipMod] = await Promise.all([
+      import('html2canvas'),
+      import('jszip'),
+    ]);
+    const html2canvas = html2canvasMod.default;
+    const JSZip = jszipMod.default;
+    const zip = new JSZip();
+    const items = Array.from(doc.querySelectorAll<HTMLElement>('.wall-export-item'));
+    if (!items.length) throw new Error('export_no_cards');
+
+    const usedNames = new Set<string>();
+
+    for (let i = 0; i < items.length; i++) {
+      const el = items[i];
+      let stem = el.getAttribute('data-file-stem') || `card-${i + 1}`;
+      stem = stem.replace(/[/\\?%*:|"<>]/g, '-').slice(0, 48) || `card-${i + 1}`;
+      let name = `gift-card-${stem}.jpg`;
+      let n = 2;
+      while (usedNames.has(name)) {
+        name = `gift-card-${stem}-${n}.jpg`;
+        n += 1;
+      }
+      usedNames.add(name);
+
+      const canvas = await html2canvas(el, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        logging: false,
+        backgroundColor: '#fffdf8',
+      });
+      const blob = await canvasToJpegBlob(canvas);
+      zip.file(name, blob);
+    }
+
+    const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    const url = URL.createObjectURL(zipBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gift-cards-${sessionId}.zip`;
+    a.click();
+    URL.revokeObjectURL(url);
   } finally {
     iframe.remove();
   }

@@ -131,6 +131,7 @@ export function createSession(req, classLabel, lessonCodeRaw) {
     id: sessionId,
     classLabel: cls,
     createdAt,
+    ended: false,
     state: defaultState(),
     students: new Map(),
     responses: [],
@@ -184,9 +185,19 @@ export function resolveToken(token) {
   return null;
 }
 
+export function endLesson(session) {
+  if (!session || session.ended) return { error: 'already_ended' };
+  session.ended = true;
+  for (const student of session.students.values()) {
+    studentTokens.delete(student.token);
+  }
+  return { ok: true };
+}
+
 export function joinSession(sessionId, studentNo) {
   const session = sessions.get(sessionId);
   if (!session) return { error: 'session_not_found' };
+  if (session.ended) return { error: 'session_ended' };
   const cls = String(session.classLabel || '').trim();
   const no = String(studentNo || '').trim();
   if (!cls) return { error: 'class_label_not_set' };

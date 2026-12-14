@@ -145,6 +145,7 @@ function goPanel(i, opts) {
   if (typeof syncTeacherNextStepButton === 'function') syncTeacherNextStepButton();
   if (typeof syncTeacherStartQuizButton === 'function') syncTeacherStartQuizButton();
   if (typeof syncTeacherGiftAdvanceButton === 'function') syncTeacherGiftAdvanceButton();
+  if (typeof syncTeacherEndLessonButton === 'function') syncTeacherEndLessonButton();
   if (typeof renderWall === 'function') renderWall();
   if (typeof syncWallScopeCopy === 'function') syncWallScopeCopy();
   if (opts.fromSync && panelChanged) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -171,6 +172,75 @@ function syncTeacherNextStepButton() {
   btn.textContent = atEnd ? '最後一關' : '下一關 →';
 }
 window.syncTeacherNextStepButton = syncTeacherNextStepButton;
+
+function syncTeacherEndLessonButton() {
+  const wrap = $('#lessonEndWrap');
+  if (!wrap || window.__CLASSROOM_ROLE__ !== 'teacher') return;
+  const synced = document.body.classList.contains('classroom-synced');
+  const onSummary = state.panel === 7;
+  wrap.classList.toggle('lesson-end-visible', synced && onSummary);
+}
+window.syncTeacherEndLessonButton = syncTeacherEndLessonButton;
+
+function lessonDialogOpen(id) {
+  const dlg = document.getElementById(id);
+  if (!dlg) return;
+  dlg.classList.remove('hidden');
+  dlg.setAttribute('aria-hidden', 'false');
+}
+function lessonDialogClose(id) {
+  const dlg = document.getElementById(id);
+  if (!dlg) return;
+  dlg.classList.add('hidden');
+  dlg.setAttribute('aria-hidden', 'true');
+}
+function bindEndLessonUi() {
+  const btn = $('#btnEndLesson');
+  if (!btn || btn.dataset.bound) return;
+  btn.dataset.bound = '1';
+  btn.addEventListener('click', () => {
+    if (window.__CLASSROOM_ROLE__ !== 'teacher') return;
+    if (document.body.classList.contains('lesson-ended')) return;
+    lessonDialogOpen('dialogEndLessonConfirm');
+  });
+  const cancel = $('#btnEndLessonCancel');
+  if (cancel) {
+    cancel.addEventListener('click', () => lessonDialogClose('dialogEndLessonConfirm'));
+  }
+  const yes = $('#btnEndLessonYes');
+  if (yes) {
+    yes.addEventListener('click', () => {
+      lessonDialogClose('dialogEndLessonConfirm');
+      const fn = window.__classroomBridge && window.__classroomBridge.onEndLesson;
+      if (typeof fn === 'function') fn();
+      else toast('課堂尚未連線，無法結束');
+    });
+  }
+  const ok = $('#btnLessonCompleteOk');
+  if (ok && !ok.dataset.bound) {
+    ok.dataset.bound = '1';
+    ok.addEventListener('click', () => {
+      lessonDialogClose('dialogLessonComplete');
+      window.dispatchEvent(new CustomEvent('classroom:lesson_complete_ack'));
+    });
+  }
+}
+window.classroomOnLessonEnded = function (payload) {
+  if (window.__CLASSROOM_ROLE__ === 'teacher') {
+    document.body.classList.add('lesson-ended');
+    syncTeacherEndLessonButton();
+    toast('課堂已結束，學生已登出');
+    return;
+  }
+  if (window.__CLASSROOM_ROLE__ !== 'student') return;
+  const body = $('#dialogLessonCompleteBody');
+  if (body && payload && payload.message) body.textContent = String(payload.message);
+  lessonDialogOpen('dialogLessonComplete');
+};
+window.classroomMarkLessonEnded = function () {
+  document.body.classList.add('lesson-ended');
+  syncTeacherEndLessonButton();
+};
 
 function classroomRequireGate(type, msg) {
   if (window.__CLASSROOM_ROLE__ !== 'student') return true;
@@ -3837,6 +3907,7 @@ function init() {
   renderItems(); renderItemInfo();
   bindGiftStepper();
   bindGiftWriters();
+  bindEndLessonUi();
   resetTitleBg();
   renderWall();
   syncWallScopeCopy();

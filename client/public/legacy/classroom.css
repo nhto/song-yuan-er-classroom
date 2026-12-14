@@ -1121,3 +1121,35 @@
   .qd-table td.qd-a{color:#22523f; font-weight:700;}
   .qd-ok{color:#22523f; font-weight:700; white-space:nowrap;}
   .qd-no{color:#7f2a20; font-weight:700; white-space:nowrap;}
+
+  /* 關卡八 · End lesson（老師）與課堂完成祝賀（學生） */
+  .lesson-end-cta .btn-primary{
+    box-shadow:0 14px 28px -18px rgba(179,64,47,.75);
+  }
+  .lesson-dialog{
+    position:fixed; inset:0; z-index:12000;
+    display:flex; align-items:center; justify-content:center;
+    padding:20px;
+  }
+  .lesson-dialog.hidden{ display:none !important; }
+  .lesson-dialog__backdrop{
+    position:absolute; inset:0;
+    background:rgba(43,38,34,.42);
+    backdrop-filter:blur(4px);
+  }
+  .lesson-dialog__card{
+    position:relative; z-index:1; width:min(100%, 520px);
+    padding:26px 28px 24px;
+    border-radius:18px;
+    border:1px solid rgba(120,96,60,.26);
+    background:linear-gradient(165deg, rgba(255,253,248,.98), rgba(248,236,220,.96));
+    box-shadow:0 24px 48px -28px rgba(43,38,34,.85);
+  }
+  .lesson-dialog__card--celebrate{
+    border-color:rgba(179,64,47,.28);
+    background:linear-gradient(160deg, rgba(255,252,246,.98), rgba(255,241,228,.96));
+  }
+  body.lesson-ended .lesson-end-cta,
+  body.lesson-ended #btnEndLesson{
+    pointer-events:none; opacity:.55;
+  }

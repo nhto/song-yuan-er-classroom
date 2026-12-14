@@ -47,7 +47,10 @@ export function JoinPage() {
       saveStudentSession(data.sessionId, data.studentToken, data.displayId);
       navigate('/student', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : '加入失敗');
+      const msg = err instanceof Error ? err.message : '';
+      setError(
+        msg === 'session_ended' ? '此課堂已結束，無法再加入' : msg || '加入失敗',
+      );
     } finally {
       setLoading(false);
     }

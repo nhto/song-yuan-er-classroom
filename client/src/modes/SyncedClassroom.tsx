@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ClassroomApp } from '../classroom/ClassroomApp';
 import {
   applyAskReleased,
@@ -13,8 +14,10 @@ import {
   syncTeacherNextStepButton,
   syncTeacherStartQuizButton,
   syncTeacherGiftAdvanceButton,
+  syncTeacherEndLessonButton,
   teardownClassroomBridge,
 } from '../session/classroomBridge';
+import { clearSessionAuth } from '../session/sessionStorage';
 import type {
   AnalysisUiState,
   StructureMapUiState,
@@ -37,6 +40,7 @@ type SyncedClassroomProps = {
 };
 
 export function SyncedClassroom({ role, token, badge, initialStudentCount }: SyncedClassroomProps) {
+  const navigate = useNavigate();
   const [legacyReady, setLegacyReady] = useState(false);
   const [sessionState, setSessionState] = useState<SessionState | null>(null);
   const displayId = role === 'student' ? getDisplayId() : null;
@@ -55,6 +59,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
       syncTeacherNextStepButton();
       syncTeacherStartQuizButton();
       syncTeacherGiftAdvanceButton();
+      syncTeacherEndLessonButton();
     }
   }, [role]);
 
@@ -64,6 +69,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     submitResponse,
     submitScoreDelta,
     submitWallLike,
+    endLesson,
     responses,
     studentCount,
     setStudentCount,
@@ -151,6 +157,20 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     if (typeof unlock === 'function') unlock(displayIds);
   }, []);
 
+  const handleTeacherEndLesson = useCallback(() => {
+    endLesson();
+  }, [endLesson]);
+
+  useEffect(() => {
+    if (role !== 'student') return;
+    const onAck = () => {
+      clearSessionAuth();
+      navigate('/', { replace: true });
+    };
+    window.addEventListener('classroom:lesson_complete_ack', onAck);
+    return () => window.removeEventListener('classroom:lesson_complete_ack', onAck);
+  }, [role, navigate]);
+
   const handleTeacherReleaseAsk = useCallback(() => {
     patchState({
       askReleased: true,
@@ -169,6 +189,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     handleTeacherStructureMapPatch,
     handleTeacherQuizStageChange,
     handleTeacherReleaseAsk,
+    handleTeacherEndLesson,
     handleSubmitResponse,
     handleScoreDelta,
     handleWallLike,
@@ -181,6 +202,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
     handleTeacherStructureMapPatch,
     handleTeacherQuizStageChange,
     handleTeacherReleaseAsk,
+    handleTeacherEndLesson,
     handleSubmitResponse,
     handleScoreDelta,
     handleWallLike,
@@ -205,6 +227,7 @@ export function SyncedClassroom({ role, token, badge, initialStudentCount }: Syn
         role === 'teacher' ? (patch) => h.handleTeacherStructureMapPatch(patch) : undefined,
       onTeacherQuizStageChange:
         role === 'teacher' ? (quizStage) => h.handleTeacherQuizStageChange(quizStage) : undefined,
+      onTeacherEndLesson: role === 'teacher' ? () => h.handleTeacherEndLesson() : undefined,
       onSubmitResponse: role === 'student' ? (body) => h.handleSubmitResponse(body) : undefined,
       onScoreDelta: role === 'student' ? (delta) => h.handleScoreDelta(delta) : undefined,
       onWallLike: role === 'student' ? (id) => h.handleWallLike(id) : undefined,

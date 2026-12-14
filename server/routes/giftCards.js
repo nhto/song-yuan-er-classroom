@@ -3,7 +3,7 @@ import { requireClassroomAuth, requireTeacher } from '../middleware/sessionAuth.
 import { cloudflareGiftStoreEnabled } from '../services/config.js';
 import { proxyToWorker } from '../services/cloudflareProxy.js';
 import { emitGiftCardsRevoked } from '../sessionHub.js';
-import { buildGiftCardsPrintHtml } from '../services/giftPrint.js';
+import { buildGiftCardsPrintHtml, buildGiftCardsWallJpegHtml } from '../services/giftPrint.js';
 import {
   findLocalGiftCard,
   listLocalGiftCards,
@@ -134,16 +134,8 @@ router.delete('/', requireTeacher, async (req, res) => {
   res.json({ deleted, displayIds });
 });
 
-router.post('/pdf', requireTeacher, async (req, res) => {
-  const sessionId = req.params.sessionId;
-  const { session } = req.classroom;
-  if (session.id !== sessionId) {
-    res.status(403).json({ error: 'session_mismatch' });
-    return;
-  }
-  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [];
-
-  let cards;
+async function loadGiftCardsForTeacherExport(sessionId, session, ids) {
+  const idList = Array.isArray(ids) ? ids.map(String) : [];
   if (cloudflareGiftStoreEnabled()) {
     const list = await proxyToWorker({
       path: `/api/sessions/${encodeURIComponent(sessionId)}/gift-cards`,
@@ -153,18 +145,35 @@ router.post('/pdf', requireTeacher, async (req, res) => {
       timeoutMs: 15000,
     });
     if (list.status >= 400) {
-      res.status(list.status).json(list.data);
-      return;
+      return { error: list.data, status: list.status };
     }
-    cards = list.data?.giftCards || [];
-    if (ids.length) {
-      const idSet = new Set(ids);
+    let cards = list.data?.giftCards || [];
+    if (idList.length) {
+      const idSet = new Set(idList);
       cards = cards.filter((c) => idSet.has(c.id));
     }
-  } else {
-    cards = resolveLocalGiftCardsForPrint(sessionId, ids.length ? ids : undefined);
+    return { cards };
   }
+  return {
+    cards: resolveLocalGiftCardsForPrint(sessionId, idList.length ? idList : undefined),
+  };
+}
 
+router.post('/pdf', requireTeacher, async (req, res) => {
+  const sessionId = req.params.sessionId;
+  const { session } = req.classroom;
+  if (session.id !== sessionId) {
+    res.status(403).json({ error: 'session_mismatch' });
+    return;
+  }
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [];
+
+  const loaded = await loadGiftCardsForTeacherExport(sessionId, session, ids);
+  if (loaded.status) {
+    res.status(loaded.status).json(loaded.error);
+    return;
+  }
+  const cards = loaded.cards;
   if (!cards.length) {
     res.status(404).json({ error: 'no_cards' });
     return;
@@ -172,6 +181,33 @@ router.post('/pdf', requireTeacher, async (req, res) => {
 
   const html = buildGiftCardsPrintHtml(sessionId, cards);
   const filename = `gift-cards-${sessionId}.html`;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(html);
+});
+
+router.post('/wall-jpeg', requireTeacher, async (req, res) => {
+  const sessionId = req.params.sessionId;
+  const { session } = req.classroom;
+  if (session.id !== sessionId) {
+    res.status(403).json({ error: 'session_mismatch' });
+    return;
+  }
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [];
+
+  const loaded = await loadGiftCardsForTeacherExport(sessionId, session, ids);
+  if (loaded.status) {
+    res.status(loaded.status).json(loaded.error);
+    return;
+  }
+  const cards = loaded.cards;
+  if (!cards.length) {
+    res.status(404).json({ error: 'no_cards' });
+    return;
+  }
+
+  const html = buildGiftCardsWallJpegHtml(sessionId, cards);
+  const filename = `gift-cards-wall-${sessionId}.html`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.send(html);

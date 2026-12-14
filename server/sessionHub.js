@@ -8,6 +8,7 @@ import {
   toggleWallResponseLike,
   withWallLikeMeta,
   patchSessionState,
+  endLesson,
   resolveToken,
   serializeScores,
   serializeState,
@@ -77,6 +78,23 @@ export function attachSessionHub(httpServer) {
         if (!payload || typeof payload !== 'object') return;
         const nextState = patchSessionState(session, payload);
         io.to(room).emit('sync:state', serializeState(nextState));
+      });
+      socket.on('teacher:end_lesson', async () => {
+        const result = endLesson(session);
+        if (result.error) return;
+        const payload = {
+          message:
+            '恭喜你順利完成《送元二使安西》互動課堂！讀—解—品—創，你已走完整條學習路徑，做得很好！',
+        };
+        io.to(room).emit('session:ended', payload);
+        try {
+          const sockets = await io.in(room).fetchSockets();
+          for (const peer of sockets) {
+            if (peer.data.role === 'student') peer.disconnect(true);
+          }
+        } catch {
+          /* ignore */
+        }
       });
     }
 
