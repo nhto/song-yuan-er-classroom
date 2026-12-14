@@ -59,6 +59,87 @@
   }
 
   /* 導航 */
+  .lesson-nav-tabs{
+    display:grid;
+    grid-template-columns:repeat(4, minmax(0, 1fr));
+    gap:6px;
+  }
+  @media (min-width: 920px){
+    .lesson-nav-tabs{ grid-template-columns:repeat(8, minmax(0, 1fr)); gap:5px; }
+  }
+  .lesson-nav-tabs .nav-btn{
+    width:100%;
+    min-height:46px;
+    padding:6px 4px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    border-radius:12px;
+  }
+  @media (min-width: 920px){
+    .lesson-nav-tabs .nav-btn{
+      flex-direction:row;
+      min-height:42px;
+      padding:6px 8px;
+      gap:6px;
+      border-radius:999px;
+    }
+  }
+  .lesson-nav-tabs .nav-label{
+    font-size:12px;
+    line-height:1.25;
+    text-align:center;
+  }
+  @media (min-width: 920px){
+    .lesson-nav-tabs .nav-label{ font-size:13px; white-space:nowrap; }
+  }
+  .lesson-nav-meta{
+    margin-top:10px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px 14px;
+  }
+  .lesson-nav-progress{
+    flex:1 1 200px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    min-width:0;
+  }
+  .lesson-nav-track{
+    flex:1;
+    height:6px;
+    border-radius:999px;
+    background:rgba(120,96,60,.18);
+    overflow:hidden;
+  }
+  .lesson-nav-fill{
+    height:100%;
+    border-radius:999px;
+    background:rgb(var(--brand-rgb));
+    transition:width .5s ease;
+  }
+  .lesson-nav-prog-text{
+    font-size:17px;
+    color:#6d6152;
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .lesson-nav-actions{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:flex-end;
+    gap:8px;
+    flex-shrink:0;
+  }
+  .lesson-nav-next{ font-size:17px; padding:8px 16px; }
+  .lesson-nav-reset{ font-size:16px; padding:8px 14px; }
+
   .nav-btn{
     border:1px solid rgba(120,96,60,.22);
     border-radius:999px;
@@ -74,8 +155,9 @@
   }
   .nav-btn .idx{
     display:inline-flex; align-items:center; justify-content:center;
-    width:20px; height:20px; border-radius:999px; font-size:16px;
+    width:20px; height:20px; border-radius:999px; font-size:15px;
     background:rgba(179,64,47,.14); color:var(--brand);
+    flex-shrink:0;
   }
   .nav-btn[aria-selected="true"] .idx{background:rgba(255,255,255,.26); color:#fff;}
 
