@@ -1237,7 +1237,7 @@ const WORD_INFO = {
   gengjin: { w: '更盡', py: 'gèng jìn', m: '再喝完；「更」是再，「盡」是喝完。', img: 'https://gips2.baidu.com/it/u=3332615044,1666796408&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024' },
   yibei: { w: '一杯酒', py: 'yì bēi jiǔ', m: '臨別敬的一杯酒，寄託依依不捨之情；「一」此處讀 yì。', img: 'https://gips3.baidu.com/it/u=3126944281,2918423672&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024' },
   yangguan: { w: '陽關', py: 'yáng guān', m: '今甘肅敦煌西南，古代出塞的要道。', img: 'https://gips1.baidu.com/it/u=2190372180,2554769677&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024' },
-  guren: { w: '故人', py: 'gù rén', m: '老朋友，指元二在關外的舊交。', img: 'https://gips0.baidu.com/it/u=2871778979,75672375&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024' }
+  guren: { w: '故人', py: 'gù rén', m: '老朋友', img: 'https://gips0.baidu.com/it/u=2871778979,75672375&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024' }
 };
 const QUIZ = [
   /* 字詞理解 */
