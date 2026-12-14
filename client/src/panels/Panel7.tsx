@@ -43,7 +43,7 @@ export function Panel7() {
               id="btnEndLesson"
               className="btn btn-primary w-full px-6 py-3.5 text-[22px] font-bold"
             >
-              End lesson
+              結束課堂
             </button>
             <p className="mt-2 text-center text-[17px] text-[#8a7a62]">
               結束後，所有學生會離開課堂並收到完成祝賀。
