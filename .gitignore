@@ -1,6 +1,10 @@
 .tools/
 node_modules/
 client/dist/
+dist-offline/
+.offline-build/
+.offline-cache/
+client/.offline-input.css
 *.log
 .env
 .env.*

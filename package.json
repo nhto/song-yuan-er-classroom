@@ -13,7 +13,8 @@
     "start": "NODE_ENV=production node server/index.js",
     "test": "npm test --prefix server",
     "load-test": "node scripts/socket-load.mjs http://localhost:3001 40",
-    "postinstall": "npm install --prefix client && npm install --prefix server"
+    "postinstall": "npm install --prefix client && npm install --prefix server",
+    "build:teacher-offline": "node scripts/build-teacher-offline-html.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
