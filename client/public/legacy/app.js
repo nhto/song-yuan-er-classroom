@@ -115,6 +115,7 @@ function renderProgress() {
 /* ============ 關卡切換（單一 render） ============ */
 function goPanel(i, opts) {
   opts = opts || {};
+  const panelChanged = state.panel !== i;
   state.panel = i;
   state.visited.add(i);
   $all('.panel').forEach((p, k) => p.classList.toggle('hidden', k !== i));
@@ -146,7 +147,7 @@ function goPanel(i, opts) {
   if (typeof syncTeacherGiftAdvanceButton === 'function') syncTeacherGiftAdvanceButton();
   if (typeof renderWall === 'function') renderWall();
   if (typeof syncWallScopeCopy === 'function') syncWallScopeCopy();
-  if (opts.fromSync) window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (opts.fromSync && panelChanged) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 window.__classroomGoPanel = goPanel;
 
@@ -3498,6 +3499,12 @@ function mmHex(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
 }
+function preservePageScroll(fn) {
+  const x = window.scrollX;
+  const y = window.scrollY;
+  fn();
+  window.scrollTo(x, y);
+}
 function renderBranches() {
   const box = $('#branchBox');
   if (!box) return;
@@ -3539,9 +3546,12 @@ function renderBranches() {
     });
   });
 
-  box.innerHTML = html;
+  preservePageScroll(() => {
+    box.innerHTML = html;
+  });
 
-  box.querySelector('.mm-core').addEventListener('click', () => {
+  box.querySelector('.mm-core').addEventListener('click', (ev) => {
+    ev.preventDefault();
     if (state.mapOpen.size < BRANCHES.length) {
       const next = BRANCHES.findIndex((_, idx) => !state.mapOpen.has(idx));
       if (!state.mapBase) { state.mapBase = 1; addScore(1, '結構圖展開 +1 ★'); }
@@ -3558,7 +3568,8 @@ function renderBranches() {
     }
   });
   box.querySelectorAll('.mm-node[data-i]').forEach(node => {
-    node.addEventListener('click', () => {
+    node.addEventListener('click', (ev) => {
+      ev.preventDefault();
       const i = Number(node.dataset.i);
       if (!state.mapOpen.has(i)) return;
       if (!state.mapLeaves.has(i)) {
