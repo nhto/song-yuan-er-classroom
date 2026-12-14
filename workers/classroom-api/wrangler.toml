@@ -42,5 +42,6 @@ TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
 
 # Secrets (set via Dashboard or `wrangler secret put`):
 #   SERVICE_TOKEN          — shared with Render CLASSROOM_AI_SERVICE_TOKEN
+#   ADMIN_PASSKEY          — same as Render ADMIN_PASSKEY (admin lesson list from D1)
 #   AI_GATEWAY_ID          — optional AI Gateway id
 #   FALLBACK_OPENAI_API_KEY — optional Gateway fallback only

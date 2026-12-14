@@ -136,3 +136,20 @@ export function resolveLocalGiftCardsForPrint(sessionId, ids) {
   const idSet = new Set(ids);
   return all.filter((c) => idSet.has(c.id));
 }
+
+/**
+ * @returns {Array<{ sessionId: string, giftCardCount: number, lastSubmittedAt: string | null }>}
+ */
+export function listLocalGiftSessionSummaries() {
+  const out = [];
+  for (const [sessionId, list] of giftBySession) {
+    const active = list.filter((c) => !c.deletedAt);
+    if (!active.length) continue;
+    let lastSubmittedAt = null;
+    for (const c of active) {
+      if (!lastSubmittedAt || c.submittedAt > lastSubmittedAt) lastSubmittedAt = c.submittedAt;
+    }
+    out.push({ sessionId, giftCardCount: active.length, lastSubmittedAt });
+  }
+  return out;
+}

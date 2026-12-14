@@ -43,6 +43,11 @@ export function cloudflareGiftStoreEnabled() {
   return useCloudflareGiftStore() && classroomWorkerConfigured();
 }
 
+/** Passkey for /admin and /api/admin (override via ADMIN_PASSKEY in production). */
+export function adminPasskey() {
+  return String(process.env.ADMIN_PASSKEY || 'bubulovebb').trim();
+}
+
 export function openRouterApiKey() {
   let raw = String(process.env.OPENROUTER_API_KEY || '').trim();
   if (

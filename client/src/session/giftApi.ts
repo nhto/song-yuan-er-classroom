@@ -127,8 +127,7 @@ export async function deleteGiftCards(ids: string[]) {
   return data as { deleted: string[]; displayIds: string[] };
 }
 
-export async function downloadGiftCardsPrint(ids?: string[]) {
-  const { sessionId, html } = await fetchPrintHtml('pdf', ids);
+export async function downloadGiftCardsPrintFromHtml(sessionId: string, html: string) {
   const iframe = document.createElement('iframe');
   iframe.setAttribute('title', '贈言卡列印');
   iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:1123px;height:794px;border:0;';
@@ -184,6 +183,11 @@ export async function downloadGiftCardsPrint(ids?: string[]) {
   }
 }
 
+export async function downloadGiftCardsPrint(ids?: string[]) {
+  const { sessionId, html } = await fetchPrintHtml('pdf', ids);
+  await downloadGiftCardsPrintFromHtml(sessionId, html);
+}
+
 function canvasToJpegBlob(canvas: HTMLCanvasElement, quality = 0.92): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -194,8 +198,7 @@ function canvasToJpegBlob(canvas: HTMLCanvasElement, quality = 0.92): Promise<Bl
   });
 }
 
-export async function downloadGiftCardsJpegZip(ids?: string[]) {
-  const { sessionId, html } = await fetchPrintHtml('wall-jpeg', ids);
+export async function downloadGiftCardsJpegZipFromHtml(sessionId: string, html: string) {
   const { doc, iframe } = await loadExportFrame(html);
 
   try {
@@ -244,6 +247,11 @@ export async function downloadGiftCardsJpegZip(ids?: string[]) {
   } finally {
     iframe.remove();
   }
+}
+
+export async function downloadGiftCardsJpegZip(ids?: string[]) {
+  const { sessionId, html } = await fetchPrintHtml('wall-jpeg', ids);
+  await downloadGiftCardsJpegZipFromHtml(sessionId, html);
 }
 
 export async function fetchSessionReport() {

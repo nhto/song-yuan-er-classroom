@@ -1,8 +1,9 @@
-import { requireServiceAuth } from './auth.js';
+import { requireAdminServiceAuth, requireServiceAuth } from './auth.js';
 import {
   findActiveGiftCard,
   getGenerationCount,
   insertGiftCard,
+  listGiftCardSessionSummaries,
   listGiftCards,
   setGenerationCount,
   softDeleteGiftCards,
@@ -69,6 +70,15 @@ export default {
         }
         if (request.method === 'POST' && url.pathname === '/api/ai/quatrain') {
           return cors(await handleQuatrain(request, env, auth));
+        }
+
+        if (request.method === 'GET' && url.pathname === '/api/admin/gift-card-sessions') {
+          const adminAuth = await requireAdminServiceAuth(request, env);
+          if (!adminAuth.ok) {
+            return cors(json({ error: adminAuth.error }, adminAuth.status));
+          }
+          const sessions = await listGiftCardSessionSummaries(env.DB);
+          return cors(json({ sessions }));
         }
 
         const giftMatch = url.pathname.match(/^\/api\/sessions\/([^/]+)\/gift-cards\/?$/);

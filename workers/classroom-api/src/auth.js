@@ -45,3 +45,27 @@ export async function requireServiceAuth(request, env) {
   }
   return { ok: true, role, sessionId, studentId, displayId };
 }
+
+/**
+ * Service token + admin passkey (Render admin proxy).
+ * @param {Request} request
+ * @param {{ SERVICE_TOKEN?: string, ADMIN_PASSKEY?: string }} env
+ */
+export async function requireAdminServiceAuth(request, env) {
+  const expected = env.SERVICE_TOKEN || '';
+  if (!expected) {
+    return { ok: false, status: 503, error: 'service_token_not_configured' };
+  }
+  const header =
+    request.headers.get('x-service-token') ||
+    (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!header || !timingSafeEqual(header, expected)) {
+    return { ok: false, status: 401, error: 'unauthorized' };
+  }
+  const adminExpected = env.ADMIN_PASSKEY || '';
+  const passkey = request.headers.get('x-admin-passkey') || '';
+  if (!adminExpected || !passkey || !timingSafeEqual(passkey, adminExpected)) {
+    return { ok: false, status: 401, error: 'admin_forbidden' };
+  }
+  return { ok: true, role: 'admin' };
+}

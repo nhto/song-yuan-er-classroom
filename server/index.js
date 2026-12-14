@@ -7,6 +7,7 @@ import cors from 'cors';
 import compression from 'compression';
 import sessionsRouter from './routes/sessions.js';
 import aiRouter from './routes/ai.js';
+import adminRouter from './routes/admin.js';
 import { attachSessionHub } from './sessionHub.js';
 import {
   cloudflareGiftStoreEnabled,
@@ -132,6 +133,7 @@ app.use('/uploads/ai-art', express.static(aiArtStorageDir(), { maxAge: '7d', fal
 
 app.use('/api/sessions', sessionsRouter);
 app.use('/api/ai', aiRouter);
+app.use('/api/admin', adminRouter);
 
 if (isProd) {
   app.use(express.static(clientDist));

@@ -7,10 +7,10 @@ import { buildGiftCardsPrintHtml, buildGiftCardsWallJpegHtml } from '../services
 import {
   findLocalGiftCard,
   listLocalGiftCards,
-  resolveLocalGiftCardsForPrint,
   softDeleteLocalGiftCards,
   submitLocalGiftCard,
 } from '../services/localGiftStore.js';
+import { loadGiftCardsForExport } from '../services/giftExportLoad.js';
 
 const router = Router({ mergeParams: true });
 
@@ -134,31 +134,6 @@ router.delete('/', requireTeacher, async (req, res) => {
   res.json({ deleted, displayIds });
 });
 
-async function loadGiftCardsForTeacherExport(sessionId, session, ids) {
-  const idList = Array.isArray(ids) ? ids.map(String) : [];
-  if (cloudflareGiftStoreEnabled()) {
-    const list = await proxyToWorker({
-      path: `/api/sessions/${encodeURIComponent(sessionId)}/gift-cards`,
-      method: 'GET',
-      role: 'teacher',
-      sessionId,
-      timeoutMs: 15000,
-    });
-    if (list.status >= 400) {
-      return { error: list.data, status: list.status };
-    }
-    let cards = list.data?.giftCards || [];
-    if (idList.length) {
-      const idSet = new Set(idList);
-      cards = cards.filter((c) => idSet.has(c.id));
-    }
-    return { cards };
-  }
-  return {
-    cards: resolveLocalGiftCardsForPrint(sessionId, idList.length ? idList : undefined),
-  };
-}
-
 router.post('/pdf', requireTeacher, async (req, res) => {
   const sessionId = req.params.sessionId;
   const { session } = req.classroom;
@@ -168,7 +143,7 @@ router.post('/pdf', requireTeacher, async (req, res) => {
   }
   const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [];
 
-  const loaded = await loadGiftCardsForTeacherExport(sessionId, session, ids);
+  const loaded = await loadGiftCardsForExport(sessionId, ids);
   if (loaded.status) {
     res.status(loaded.status).json(loaded.error);
     return;
@@ -195,7 +170,7 @@ router.post('/wall-jpeg', requireTeacher, async (req, res) => {
   }
   const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [];
 
-  const loaded = await loadGiftCardsForTeacherExport(sessionId, session, ids);
+  const loaded = await loadGiftCardsForExport(sessionId, ids);
   if (loaded.status) {
     res.status(loaded.status).json(loaded.error);
     return;

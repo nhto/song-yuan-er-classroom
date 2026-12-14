@@ -93,6 +93,29 @@ export async function findActiveGiftCard(db, sessionId, studentId) {
  * @param {D1Database} db
  * @param {string} sessionId
  */
+/**
+ * @param {D1Database} db
+ */
+export async function listGiftCardSessionSummaries(db) {
+  const { results } = await db
+    .prepare(
+      `SELECT session_id, COUNT(*) AS gift_card_count, MAX(submitted_at) AS last_submitted_at
+       FROM gift_cards
+       WHERE deleted_at IS NULL
+       GROUP BY session_id`,
+    )
+    .all();
+  return (results || []).map((row) => ({
+    sessionId: row.session_id,
+    giftCardCount: Number(row.gift_card_count) || 0,
+    lastSubmittedAt: row.last_submitted_at || null,
+  }));
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} sessionId
+ */
 export async function listGiftCards(db, sessionId) {
   const { results } = await db
     .prepare(
