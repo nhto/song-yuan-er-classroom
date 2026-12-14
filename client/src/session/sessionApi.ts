@@ -10,11 +10,17 @@ async function parseJson<T>(res: Response): Promise<T> {
   return data as T;
 }
 
-export async function createSession(classLabel: string): Promise<CreateSessionResponse> {
+export async function createSession(
+  classLabel: string,
+  lessonCode: string,
+): Promise<CreateSessionResponse> {
   const res = await fetch('/api/sessions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ classLabel: classLabel.trim() }),
+    body: JSON.stringify({
+      classLabel: classLabel.trim(),
+      lessonCode: lessonCode.trim(),
+    }),
   });
   return parseJson(res);
 }

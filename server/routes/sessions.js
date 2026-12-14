@@ -11,6 +11,7 @@ import giftCardsRouter from './giftCards.js';
 import { listLocalGiftCards } from '../services/localGiftStore.js';
 import { cloudflareGiftStoreEnabled } from '../services/config.js';
 import { proxyToWorker } from '../services/cloudflareProxy.js';
+import { LESSON_CODE_ERROR_MESSAGES } from '../services/lessonCode.js';
 
 const router = Router();
 
@@ -18,9 +19,17 @@ router.use('/:sessionId/gift-cards', giftCardsRouter);
 
 router.post('/', (req, res) => {
   const classLabel = String(req.body?.classLabel || '').trim();
-  const created = createSession(req, classLabel);
+  const lessonCode = req.body?.lessonCode;
+  const created = createSession(req, classLabel, lessonCode);
   if (created.error === 'class_label_required') {
     res.status(400).json({ error: created.error, message: '請設定班別（例如 5A）' });
+    return;
+  }
+  if (created.error && LESSON_CODE_ERROR_MESSAGES[created.error]) {
+    res.status(created.error === 'lesson_code_taken' ? 409 : 400).json({
+      error: created.error,
+      message: LESSON_CODE_ERROR_MESSAGES[created.error],
+    });
     return;
   }
   res.status(201).json({

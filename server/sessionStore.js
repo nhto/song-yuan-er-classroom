@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { validateLessonCode } from './services/lessonCode.js';
+import { logSessionCreation } from './services/sessionCreationLog.js';
 
 /** @typedef {{ panel: number, visited: number[] }} SessionState */
 
@@ -101,16 +103,34 @@ function publicBaseUrl(req) {
   return `${proto}://${host}`;
 }
 
-export function createSession(req, classLabel) {
+function randomSessionId() {
+  let id = crypto.randomBytes(4).toString('hex');
+  while (sessions.has(id)) id = crypto.randomBytes(4).toString('hex');
+  return id;
+}
+
+export function createSession(req, classLabel, lessonCodeRaw) {
   const cls = String(classLabel || '').trim();
   if (!cls) return { error: 'class_label_required' };
 
-  const sessionId = crypto.randomBytes(4).toString('hex');
+  let sessionId;
+  const hasCustomCode =
+    lessonCodeRaw !== undefined && lessonCodeRaw !== null && String(lessonCodeRaw).trim() !== '';
+  if (hasCustomCode) {
+    const checked = validateLessonCode(lessonCodeRaw);
+    if (!checked.ok) return { error: checked.error };
+    if (sessions.has(checked.code)) return { error: 'lesson_code_taken' };
+    sessionId = checked.code;
+  } else {
+    sessionId = randomSessionId();
+  }
+
   const teacherToken = crypto.randomBytes(24).toString('hex');
+  const createdAt = Date.now();
   const session = {
     id: sessionId,
     classLabel: cls,
-    createdAt: Date.now(),
+    createdAt,
     state: defaultState(),
     students: new Map(),
     responses: [],
@@ -121,6 +141,17 @@ export function createSession(req, classLabel) {
   sessions.set(sessionId, session);
   teacherTokens.set(teacherToken, sessionId);
   const joinUrl = `${publicBaseUrl(req)}/join/${sessionId}`;
+
+  logSessionCreation({
+    sessionId,
+    classLabel: cls,
+    createdAt,
+    joinUrl,
+    lessonCodeCustom: hasCustomCode,
+    clientIp: req?.ip || req?.socket?.remoteAddress || null,
+    userAgent: typeof req?.get === 'function' ? req.get('user-agent') || null : null,
+  });
+
   return { sessionId, teacherToken, joinUrl, classLabel: cls };
 }
 

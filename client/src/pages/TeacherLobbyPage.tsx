@@ -1,9 +1,9 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { createSession, fetchSessionInfo, validateClassroomAuth } from '../session/sessionApi';
+import { createSession, validateClassroomAuth } from '../session/sessionApi';
+import { validateLessonCodeInput } from '../session/classroomCode';
 import { clearSessionAuth, getTeacherToken, saveTeacherSession } from '../session/sessionStorage';
-import { normalizeClassroomCode } from '../session/classroomCode';
 
 export function TeacherLobbyPage() {
   const navigate = useNavigate();
@@ -13,10 +13,8 @@ export function TeacherLobbyPage() {
   const [sessionId, setSessionId] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [joinCode, setJoinCode] = useState('');
-  const [joinCodeLoading, setJoinCodeLoading] = useState(false);
-  const [joinCodeError, setJoinCodeError] = useState<string | null>(null);
   const [classLabel, setClassLabel] = useState('');
+  const [lessonCode, setLessonCode] = useState('');
 
   useEffect(() => {
     const existing = getTeacherToken();
@@ -32,25 +30,6 @@ export function TeacherLobbyPage() {
       });
   }, [navigate]);
 
-  async function handleJoinByCode(e: FormEvent) {
-    e.preventDefault();
-    const code = normalizeClassroomCode(joinCode);
-    if (!code) {
-      setJoinCodeError('請輸入課堂代碼');
-      return;
-    }
-    setJoinCodeLoading(true);
-    setJoinCodeError(null);
-    try {
-      await fetchSessionInfo(code);
-      navigate(`/join/${code}`);
-    } catch {
-      setJoinCodeError('找不到此課堂，請確認代碼或向老師索取 QR');
-    } finally {
-      setJoinCodeLoading(false);
-    }
-  }
-
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
     const cls = classLabel.trim();
@@ -58,10 +37,15 @@ export function TeacherLobbyPage() {
       setError('請設定班別（例如 5A）');
       return;
     }
+    const codeCheck = validateLessonCodeInput(lessonCode);
+    if (!codeCheck.ok) {
+      setError(codeCheck.message);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const data = await createSession(cls);
+      const data = await createSession(cls, codeCheck.code);
       saveTeacherSession(data.sessionId, data.teacherToken, data.classLabel);
       setSessionId(data.sessionId);
       setJoinUrl(`${window.location.origin}/join/${data.sessionId}`);
@@ -82,7 +66,7 @@ export function TeacherLobbyPage() {
           </p>
         )}
         <p className="text-[19px] text-[#6d6152] mt-2">
-          先設定班別，建立後顯示 QR；學生掃描後只需輸入學號。你切換關卡時，全班 iPad 會同步跟隨。
+          設定班別與課堂代碼後建立課堂；學生掃 QR 或輸入代碼加入，只需再填學號。你切換關卡時，全班 iPad 會同步跟隨。
         </p>
 
         {!joinUrl ? (
@@ -99,36 +83,23 @@ export function TeacherLobbyPage() {
                   placeholder="例如 5A"
                 />
               </label>
+              <label className="block text-left">
+                <span className="text-[18px] text-[#6d6152]">課堂代碼</span>
+                <input
+                  className="mt-1 w-full rounded-xl border border-[rgba(120,96,60,.3)] px-4 py-3 text-[20px] font-mono tracking-wide"
+                  value={lessonCode}
+                  onChange={(e) => setLessonCode(e.target.value)}
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={16}
+                  placeholder="例如 songyuan2（4–16 個英數字）"
+                />
+              </label>
               <button type="submit" className="btn btn-primary px-6 py-3 text-[20px]" disabled={loading}>
                 {loading ? '建立中…' : '建立新課堂'}
               </button>
             </form>
-
-            <div className="mt-8 pt-6 border-t border-[rgba(120,96,60,.18)]">
-              <p className="text-[18px] font-semibold text-[#4a4038]">學生 · 輸入課堂代碼加入</p>
-              <p className="text-[16px] text-[#8a7a62] mt-1">
-                無法掃 QR 時，向老師索取 8 位課堂代碼，在此輸入後只需填寫學號。
-              </p>
-              <form className="mt-3 flex flex-col sm:flex-row gap-2" onSubmit={(e) => void handleJoinByCode(e)}>
-                <input
-                  className="flex-1 rounded-xl border border-[rgba(120,96,60,.3)] px-4 py-3 text-[20px] font-mono tracking-wide"
-                  placeholder="例如 a1b2c3d4"
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  maxLength={16}
-                />
-                <button
-                  type="submit"
-                  className="btn btn-ghost px-6 py-3 text-[19px] shrink-0"
-                  disabled={joinCodeLoading}
-                >
-                  {joinCodeLoading ? '確認中…' : '前往加入'}
-                </button>
-              </form>
-              {joinCodeError && <p className="mt-2 text-[#b3402f] text-[16px]">{joinCodeError}</p>}
-            </div>
           </>
         ) : (
           <div className="mt-6 flex flex-col items-center gap-4">

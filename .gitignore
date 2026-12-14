@@ -10,3 +10,4 @@ client/dist/
 credentials.json
 .DS_Store
 server/data/ai-art/
+server/data/session-creations.jsonl
