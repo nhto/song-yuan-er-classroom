@@ -257,6 +257,12 @@ body.student-session #classroom-mount #panel-1 .poem-line {
   cursor: default !important;
 }
 
+body.student-session #classroom-mount #panel-1 .yt-recite,
+body.student-session #classroom-mount #panel-1 .yt-recite * {
+  pointer-events: auto !important;
+  cursor: auto !important;
+}
+
 body.student-session #bgmBar,
 body.student-session #bgmAud {
   display: none !important;

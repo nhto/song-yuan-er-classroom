@@ -7,6 +7,22 @@ export function Panel1() {
             <span className="seal serif text-[18px] px-2.5 py-1.5 leading-none">貳</span>
             <h2 className="display text-[29px] md:text-[36px] font-bold">全詩朗讀 · 讀準字音，讀出節奏</h2>
           </div>
+
+          <div className="yt-recite card mb-6 overflow-hidden">
+            <div className="relative w-full aspect-video">
+              <iframe
+                className="absolute inset-0 h-full w-full"
+                width={560}
+                height={315}
+                src="https://www.youtube.com/embed/7N0oYgLEqdg?si=qsYGLyKCZ1zL0-uT"
+                title="YouTube video player"
+                frameBorder={0}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            </div>
+          </div>
     
           <div className="grid lg:grid-cols-5 gap-6">
             <div className="lg:col-span-2 card p-5 md:p-6">
