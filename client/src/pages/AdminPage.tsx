@@ -167,22 +167,18 @@ export function AdminPage() {
                   <td className="py-3">
                     {row.giftCardCount > 0 ? (
                       <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          className="btn btn-secondary text-sm py-1.5 px-3"
-                          disabled={busySession === `${row.sessionId}:pdf`}
+                        <ExportButton
+                          label="PDF"
+                          busy={busySession === `${row.sessionId}:pdf`}
+                          blocked={busySession !== null && busySession !== `${row.sessionId}:pdf`}
                           onClick={() => void runExport(row.sessionId, 'pdf')}
-                        >
-                          PDF
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary text-sm py-1.5 px-3"
-                          disabled={busySession === `${row.sessionId}:zip`}
+                        />
+                        <ExportButton
+                          label="JPEG ZIP"
+                          busy={busySession === `${row.sessionId}:zip`}
+                          blocked={busySession !== null && busySession !== `${row.sessionId}:zip`}
                           onClick={() => void runExport(row.sessionId, 'zip')}
-                        >
-                          JPEG ZIP
-                        </button>
+                        />
                       </div>
                     ) : (
                       <span className="text-[#8a7a62]">—</span>
@@ -195,6 +191,37 @@ export function AdminPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function ExportButton({
+  label,
+  busy,
+  blocked,
+  onClick,
+}: {
+  label: string;
+  busy: boolean;
+  blocked: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="btn btn-secondary admin-dl-btn text-sm py-1.5 px-3"
+      disabled={busy || blocked}
+      aria-busy={busy}
+      onClick={onClick}
+    >
+      {busy ? (
+        <>
+          <span className="admin-dl-spinner" aria-hidden="true" />
+          下載中…
+        </>
+      ) : (
+        label
+      )}
+    </button>
   );
 }
 

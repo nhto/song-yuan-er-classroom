@@ -527,6 +527,36 @@ body.student-session #classroom-mount #wallBox .wall-like-btn {
   white-space: nowrap;
 }
 
+.admin-dl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 6.5rem;
+}
+
+.admin-dl-btn[aria-busy='true'] {
+  opacity: 1;
+  cursor: wait;
+  color: #b3402f;
+}
+
+.admin-dl-spinner {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid rgba(179, 64, 47, 0.22);
+  border-top-color: #b3402f;
+  border-radius: 999px;
+  animation: admin-dl-spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes admin-dl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .live-dash-fab {
   position: fixed;
   right: 1rem;
